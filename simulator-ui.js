@@ -922,7 +922,10 @@ if(document.readyState!=='loading')init();
 (function(){
 'use strict';
 const BRACKETS=[[6000,19],[50000,21],[200000,23],[300000,27],[Infinity,30]];
-const n=v=>{const x=parseFloat(String(v??'').replace(/\./g,'').replace(',','.'));return Number.isFinite(x)?x:0};
+// Los input type=number devuelven el valor con punto decimal («5.50» = 5,5 %):
+// no eliminar el punto o se convierte en 550. Solo se trata como separador de
+// miles cuando hay coma decimal española («10.000,50»).
+const n=v=>{let s=String(v??'').trim();if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const x=parseFloat(s);return Number.isFinite(x)?x:0};
 const eur=v=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(v||0);
 const pct=(v,d=1)=>(v||0).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d})+' %';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1023,7 +1026,7 @@ function calcBusiness(p){
     metrics:[['Inversión inicial',eur(p.initial)],['Beneficio neto año 1',eur(firstNet)+' /año'],['Margen neto s/ ingresos',pct(p.revenue?firstNet/(p.revenue*12)*100:0)],['Recuperas la inversión en',payback?payback.toLocaleString('es-ES',{maximumFractionDigits:1})+' años':'—'],['Valor final (beneficios + salida)',eur(final)],['Beneficio total',eur(profit)],['Impuestos estimados',eur(taxes)]]};
 }
 function calcProperty(p,mode){
-  const years=Math.max(1,Math.round(p.years)),purchase=p.price*p.purchaseCosts/100,initial=p.price+purchase;
+  const years=Math.max(1,Math.round(p.years)),purchase=p.price*(p.purchaseCosts||0)/100,initial=p.price+purchase;
   const annual=mode==='alternative'?p.annualCosts:p.expenses;
   const sale=p.price*Math.pow(1+p.appreciation/100,years),saleCosts=sale*p.saleCosts/100;
   const gain=Math.max(0,sale-saleCosts-initial),tax=savingsTax(gain);
