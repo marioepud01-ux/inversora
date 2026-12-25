@@ -1149,21 +1149,21 @@ window.invPrintAssetA4=function(){
   const url=location.href.split('#')[0]+'#/ficha/'+slug;
   const list=a=>(a&&a.length?'<ul>'+a.slice(0,5).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<p>—</p>');
   const risk=asset.risk!=null?(Number(asset.risk)/2).toLocaleString('es-ES',{maximumFractionDigits:1})+'/5':'—';
+  const story=(typeof window!=='undefined'&&window.invFicha&&window.invFicha[asset.name])||null;
   const liq=asset.liq!=null?(Number(asset.liq)/2).toLocaleString('es-ES',{maximumFractionDigits:1})+'/5':'—';
   printWindow('Ficha '+asset.name,
    brandHead('FICHA DE INVERSIÓN')+
-   '<h1>'+esc(asset.name)+'</h1><p class="sub">'+esc(asset.cat||'')+(asset.catalogSubtype?' · '+esc(asset.catalogSubtype):'')+' · '+esc(asset.desc||'')+'</p>'+
+   '<h1>'+esc(asset.name)+'</h1><p class="sub">'+esc(asset.cat||'')+(asset.catalogSubtype?' · '+esc(asset.catalogSubtype):'')+' · '+esc(story?story.frase:(asset.desc||''))+'</p>'+
    '<div class="metrics"><div><small>Rentabilidad orientativa</small><b>'+esc(asset.ret||'—')+'</b></div>'+
    '<div><small>Riesgo</small><b>'+risk+' '+(asset.riskBand?'· '+esc(asset.riskBand):'')+'</b></div>'+
    '<div><small>Liquidez</small><b>'+liq+'</b></div>'+
    '<div><small>Capital orientativo</small><b>'+esc(String(asset.capital||'Variable').slice(0,42))+'</b></div></div>'+
    '<div class="grid" style="margin-top:8px">'+
-   '<section class="box"><h2>Qué es y cómo gana</h2><p>'+esc(asset.how||asset.desc||'—')+'</p><p><b>Ingresos:</b> '+esc(asset.income||'Dependen del activo')+'</p><p><b>Perfil:</b> '+esc(asset.profile||'—')+'</p></section>'+
-   '<section class="box"><h2>Costes</h2><p><b>Entrada:</b> '+esc(asset.entrycosts||'Según producto')+'</p><p><b>Recurrentes:</b> '+esc(asset.costs||'Según producto')+'</p><p><b>Otros:</b> '+esc(asset.costsextra||'—')+'</p></section>'+
-   '<section class="box"><h2>Fiscalidad en España</h2><p>'+esc(asset.tax||'—')+'</p><p>'+esc(String(asset.taxdetail||'').slice(0,520))+'</p></section>'+
-   '<section class="box"><h2>Antes de invertir</h2><ul><li>Comprueba costes totales y condiciones del producto concreto.</li><li>Valora riesgo, liquidez y plazo frente a tu objetivo.</li><li>Revisa la fiscalidad aplicable a tu caso.</li><li>Diversifica y no inviertas dinero que puedas necesitar pronto.</li></ul></section>'+
-   '<section class="box"><h2>Ventajas</h2>'+list(asset.pros)+'</section>'+
-   '<section class="box"><h2>Inconvenientes</h2>'+list(asset.cons)+'</section></div>'+
+   '<section class="box"><h2>¿De dónde sale el dinero?</h2><p>'+esc(story?story.flujo:(asset.how||asset.desc||'—'))+'</p><p><b>Con números:</b> '+esc(story?story.ejemplo:(asset.income||'Dependen del activo'))+'</p></section>'+
+   '<section class="box"><h2>Lo que cuesta de verdad</h2><p>'+esc(story?story.coste:(asset.costs||'Según producto'))+'</p><p><b>Te encaja si:</b> '+esc(story?story.encaja:(asset.profile||'—'))+'</p><p><b>No te encaja si:</b> '+esc(story?story.no:'—')+'</p></section>'+
+   '<section class="box"><h2>Impuesto en España</h2><p>'+esc(story?story.impuesto:(asset.tax||'—'))+'</p></section>'+
+   '<section class="box"><h2>Errores que salen caros</h2>'+list(story?story.errores:[])+'</section>'+
+   '<section class="box"><h2>La frase que debes recordar</h2><p><b>«'+esc(story?story.recuerda:'Entiende de dónde sale el dinero antes de poner el tuyo.')+'»</b></p></section></div>'+
    '<p class="note" style="margin-top:10px">Contenido educativo y orientativo, no asesoramiento financiero ni fiscal. Simula esta inversión con tus números en Inversora: '+esc(url)+'</p>'+
    '<footer><b>Inversora · Entiende tus inversiones</b><span>'+esc(url)+'</span></footer>');
 };
