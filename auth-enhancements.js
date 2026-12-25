@@ -1,7 +1,9 @@
-/* Inversora · acceso social, passkeys y caducidad por inactividad */
+/* Inversora · acceso social y passkeys.
+   Sin cierre forzado por inactividad: la sesión es persistente (Supabase
+   renueva el token solo) y cerrarla a los 30 minutos hacía que un usuario
+   ya logueado se encontrara un error al volver a la web. */
 (function(){
  'use strict';
- const IDLE_LIMIT=30*60*1000, KEY='inversora_last_activity_v1';
  const $=s=>document.querySelector(s);
  function style(){
   if(document.getElementById('invAuthEnhancementsStyle'))return;
@@ -12,12 +14,12 @@
  async function signInWithPasskey(){
   const msg=$('#authMessage');
   try{
-   if(!invDb.auth.signInWithPasskey)throw new Error('Actualiza la librería de Supabase JS a la versión 2.105.0 o posterior y habilita Passkeys.');
+   if(!invDb.auth.signInWithPasskey)throw new Error('passkey_disabled');
    if(msg){msg.className='auth-message';msg.textContent='Esperando la verificación de Face ID, huella o PIN…'}
    const {error}=await invDb.auth.signInWithPasskey();
    if(error)throw error;
   }catch(e){
-   if(msg){msg.className='auth-message';msg.textContent=/passkey_disabled/i.test(String(e?.message||''))?'Passkeys todavía no está activado en Supabase.':'No se ha podido iniciar sesión con el método biométrico. '+(e.message||'Inténtalo de nuevo.')}
+   if(msg){msg.className='auth-message';msg.textContent=/passkey_disabled/i.test(String(e?.message||''))?'El acceso biométrico todavía no está disponible. Entra con tu correo y contraseña.':'No se ha podido iniciar sesión con el método biométrico. Inténtalo de nuevo o entra con tu correo.'}
   }
  }
  function addAuthButtons(){
@@ -43,55 +45,14 @@
    b.addEventListener('click',async()=>{
     b.disabled=true;b.textContent='Configurando acceso biométrico…';
     try{
-     if(!invDb.auth.registerPasskey)throw new Error('Actualiza la librería de Supabase JS a la versión 2.105.0 o posterior.');
+     if(!invDb.auth.registerPasskey)throw new Error('passkey_disabled');
      const {error}=await invDb.auth.registerPasskey();if(error)throw error;
      invNotice('Acceso biométrico configurado. La próxima vez podrás entrar con Face ID, huella o PIN.');
      b.textContent='Acceso biométrico configurado';
-    }catch(e){invNotice(/passkey_disabled/i.test(String(e?.message||''))?'Passkeys todavía no está activado en Supabase.':('No se ha podido configurar el acceso biométrico: '+(e.message||'Inténtalo de nuevo.')));b.disabled=false;b.textContent='Configurar Face ID / huella'}
+    }catch(e){invNotice(/passkey_disabled/i.test(String(e?.message||''))?'El acceso biométrico todavía no está disponible. Entra con tu correo y contraseña.':'No se ha podido configurar el acceso biométrico. Inténtalo de nuevo.');b.disabled=false;b.textContent='Configurar Face ID / huella'}
    });
    actions.prepend(b);
   }
- }
- function signedIn(){return typeof invUser!=='undefined'&&!!invUser}
- function readTime(){const n=Number(localStorage.getItem(KEY));return Number.isFinite(n)&&n>0?n:0}
- let expiring=false;
- async function expireSession(){
-  if(expiring||!signedIn())return;
-  expiring=true;
-  try{
-   await invDb.auth.signOut();
-   localStorage.removeItem(KEY);
-   invUser=null;invProfile=null;invListsCache=[];
-   if(typeof renderAccount==='function')renderAccount();
-   if(typeof renderFavorites==='function')renderFavorites();
-   refreshAccountNav();
-   invNotice('Tu sesión se ha cerrado por 30 minutos de inactividad. Vuelve a iniciar sesión para continuar.');
-  }catch(e){console.error('Inversora inactivity sign-out:',e)}
-  finally{expiring=false}
- }
- function expireIfNeeded(){
-  if(!signedIn())return false;
-  const last=readTime();
-  if(last&&Date.now()-last>=IDLE_LIMIT){expireSession();return true}
-  return false;
- }
- function touch(){
-  if(!signedIn()||expireIfNeeded())return;
-  localStorage.setItem(KEY,String(Date.now()));
- }
- ['pointerdown','keydown','touchstart','scroll','click'].forEach(type=>document.addEventListener(type,touch,{passive:true,capture:true}));
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)expireIfNeeded()});
- window.addEventListener('focus',expireIfNeeded);
- window.addEventListener('storage',e=>{if(e.key===KEY)expireIfNeeded()});
- setInterval(expireIfNeeded,15000);
- if(typeof invDb!=='undefined'&&invDb.auth?.onAuthStateChange){
-  invDb.auth.onAuthStateChange((event,session)=>{
-   if(session){
-    const last=readTime();
-    if(last&&Date.now()-last>=IDLE_LIMIT){expireSession();return}
-    if(!last)localStorage.setItem(KEY,String(Date.now()));
-   }else if(event==='SIGNED_OUT'){localStorage.removeItem(KEY)}
-  });
  }
  // renderAccount replaces its HTML; observe it so the access buttons persist after every render.
  const target=$('#accountContent');

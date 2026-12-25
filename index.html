@@ -2947,7 +2947,7 @@ function submitCommunityComment(ev,id){ev.preventDefault();let u=currentUser();i
 function replyCommunityPost(id){focusComment(id)}
 function copySharedList(id){let p=getCommunityPosts().find(x=>String(x.id)===String(id));if(!p||!p.listData)return;let body='Lista «'+p.listData.name+'» compartida en Inversora\n\n'+p.listData.items.map((n,i)=>(i+1)+'. '+n).join('\n')+'\n\nCompartida por '+p.author+'.';if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(body).then(()=>alert('Resumen copiado. Ya puedes pegarlo donde quieras.')).catch(()=>prompt('Copia el resumen:',body));else prompt('Copia el resumen:',body)}
 function shareCommunityPost(id){let p=getCommunityPosts().find(x=>String(x.id)===String(id));if(!p)return;let body='Inversora · '+p.author+'\n'+p.text+(p.listData?'\n\nLista: '+p.listData.name+'\n'+p.listData.items.map((n,i)=>(i+1)+'. '+n).join('\n'):'');if(navigator.share){navigator.share({title:'Conversación en Inversora',text:body}).catch(()=>{})}else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(body).then(()=>alert('Publicación copiada para compartir.')).catch(()=>prompt('Copia la publicación:',body))}else prompt('Copia la publicación:',body)}
-async function invPasswordRecovery(){const email=document.getElementById('authEmail')?.value.trim();if(!email)return alert('Escribe primero tu correo electrónico.');const {error}=await invDb.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});if(error)return alert(error.message);invNotice('Si el correo está registrado, recibirás un enlace para restablecer la contraseña.')}
+async function invPasswordRecovery(){const email=document.getElementById('authEmail')?.value.trim();if(!email)return alert('Escribe primero tu correo electrónico.');const {error}=await invDb.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});if(error)return alert(invAuthErrorText(error));invNotice('Si el correo está registrado, recibirás un enlace para restablecer la contraseña.')}
 async function invExportMyData(){if(!invUser)return;const {data:lists,error:listError}=await invDb.from('favorite_lists').select('*').eq('user_id',invUser.id);if(listError)return alert(listError.message);const ids=(lists||[]).map(x=>x.id);const [items,posts,comments,reports]=await Promise.all([ids.length?invDb.from('favorite_items').select('*').in('list_id',ids):Promise.resolve({data:[],error:null}),invDb.from('community_posts').select('*').eq('user_id',invUser.id),invDb.from('community_comments').select('*').eq('user_id',invUser.id),invDb.from('community_reports').select('*').eq('reporter_id',invUser.id)]);for(const x of [items,posts,comments,reports])if(x.error)return alert('No se ha podido exportar todo: '+x.error.message);const payload={exported_at:new Date().toISOString(),profile:invProfile,email:invUser.email,favorite_lists:lists||[],favorite_items:items.data||[],community_posts:posts.data||[],community_comments:comments.data||[],community_reports:reports.data||[]};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='inversora-mis-datos.json';a.click();URL.revokeObjectURL(url)}
 async function invDeleteMyAccount(){if(!invUser||!confirm('¿Eliminar definitivamente tu cuenta y los datos asociados? Esta acción no se puede deshacer.'))return;const {error}=await invDb.rpc('delete_my_account');if(error)return alert('No se ha podido eliminar la cuenta: '+error.message);await invDb.auth.signOut();invUser=null;invProfile=null;invListsCache=[];refreshAccountNav();renderAccount();renderFavorites();showView('home');invNotice('La cuenta se ha eliminado.')}
 async function reportCommunityPost(id){if(!invUser){showView('account');return alert('Inicia sesión para denunciar.')}const reason=prompt('Motivo de la denuncia:');if(!reason||reason.trim().length<2)return;const details=prompt('Detalles opcionales (máximo 1.000 caracteres):','')||null;const {error}=await invDb.from('community_reports').insert({post_id:id,reporter_id:invUser.id,reason:reason.trim().slice(0,80),details:details.slice(0,1000)});if(error)return alert(error.message);invNotice('Denuncia enviada a moderación.')}
@@ -3037,8 +3037,13 @@ function invAuthErrorText(e){
  if(/password should be at least|weak password/i.test(m))return 'La contraseña es demasiado corta o débil. Usa al menos 8 caracteres con letras y números.';
  if(/rate limit|too many requests/i.test(m))return 'Demasiados intentos seguidos. Espera unos minutos y vuelve a intentarlo.';
  if(/provider is not enabled/i.test(m))return 'Ese método de acceso aún no está activado. Prueba con correo y contraseña.';
- if(/network|fetch/i.test(m))return 'Sin conexión con el servicio de cuentas. Revisa tu conexión e inténtalo de nuevo.';
- return m||'No se ha podido completar el acceso.';
+ if(/network|fetch|failed to fetch/i.test(m))return 'Sin conexión con el servicio de cuentas. Revisa tu conexión e inténtalo de nuevo.';
+ if(/refresh token|session.*(expired|invalid|not found)|invalid.*(jwt|token)|auth session missing/i.test(m))return 'Tu sesión anterior había caducado. Inicia sesión de nuevo para continuar.';
+ if(/signup.*disabled|signups not allowed/i.test(m))return 'El registro con correo no está disponible ahora mismo. Prueba con Google o inténtalo más tarde.';
+ if(/redirect/i.test(m))return 'No se ha podido completar el acceso desde ese enlace. Vuelve a intentarlo desde Inversora.';
+ if(/captcha/i.test(m))return 'No se ha podido verificar que eres una persona. Recarga la página e inténtalo de nuevo.';
+ // Nunca mostrar al usuario el mensaje técnico en inglés del proveedor.
+ return 'No se ha podido completar el acceso. Inténtalo de nuevo en unos instantes.';
 }
 async function submitAuth(ev){ev.preventDefault();let form=ev.currentTarget,fd=new FormData(form),email=String(fd.get('email')||'').trim().toLowerCase(),password=String(fd.get('password')||''),msg=document.getElementById('authMessage');msg.className='auth-message';msg.textContent='';try{let users=getUsers();if(authMode==='register'){let name=String(fd.get('name')||'').trim(),confirm=String(fd.get('confirm')||'');if(name.length<2){msg.textContent='Introduce tu nombre completo.';return}if(password.length<10){msg.textContent='La contraseña debe tener al menos 10 caracteres.';return}if(password!==confirm){msg.textContent='Las contraseñas no coinciden.';return}if(!document.getElementById('authTerms').checked){msg.textContent='Debes aceptar las condiciones de esta demostración.';return}if(users[email]){msg.textContent='Ya existe una cuenta local con ese correo. Inicia sesión.';return}users[email]={name,email,passwordHash:await hashPassword(password),createdAt:new Date().toISOString()};localStorage.setItem(USERS_KEY,JSON.stringify(users));sessionStorage.setItem(SESSION_KEY,JSON.stringify({email}));msg.className='auth-message ok';msg.textContent='Cuenta local creada. Ya puedes guardar favoritos.';renderAccount();renderFavorites();return}else{let user=users[email];if(!user||user.passwordHash!==await hashPassword(password)){msg.textContent='Correo o contraseña incorrectos en esta demostración local.';return}sessionStorage.setItem(SESSION_KEY,JSON.stringify({email}));renderAccount();renderFavorites();return}}catch(err){msg.textContent=err.message||'No se ha podido completar la operación.'}}
 function logoutLocal(){sessionStorage.removeItem(SESSION_KEY);authMode='login';renderAccount();renderFavorites();refreshAccountNav()}
@@ -3151,7 +3156,73 @@ function getFavorites(){const base=invListsCache.find(x=>x.name==='Favoritos')||
 function isFavorite(name){return getFavorites().includes(name)}
 async function invLoadProfile(){const userId=invUser?.id;if(!userId){invProfile=null;return}let lastError=null;for(let attempt=0;attempt<2;attempt++){const {data,error}=await invDb.from('profiles').select('*').eq('id',userId).maybeSingle();if(!error){if(invUser?.id===userId)invProfile=data||null;return}lastError=error;if(attempt===0)await new Promise(resolve=>setTimeout(resolve,300))}throw lastError}
 async function invLoadLists(){if(!invUser){invListsCache=[];return}const {data:lists,error}=await invDb.from('favorite_lists').select('id,name,is_public,created_at').eq('user_id',invUser.id).order('created_at');if(error)throw error;const ids=(lists||[]).map(x=>x.id);let items=[];if(ids.length){const r=await invDb.from('favorite_items').select('id,list_id,investment_key,investment_name').in('list_id',ids);if(r.error)throw r.error;items=r.data||[]}invListsCache=(lists||[]).map(l=>({...l,items:items.filter(i=>i.list_id===l.id).map(i=>i.investment_name)}));if(!invListsCache.some(l=>l.name==='Favoritos')){const {data,error:e}=await invDb.from('favorite_lists').insert({user_id:invUser.id,name:'Favoritos'}).select().single();if(e)throw e;invListsCache.unshift({...data,items:[]})}}
-async function invRefresh(authUser){try{let user;if(arguments.length){user=authUser||null}else{const {data:{user:verifiedUser},error}=await invDb.auth.getUser();if(error)throw error;user=verifiedUser||null}invUser=user;if(!user){invProfile=null;invListsCache=[];invDefaultListId=null;refreshAccountNav();if(!document.getElementById('account').classList.contains('hidden'))renderAccount();if(!document.getElementById('favorites').classList.contains('hidden'))renderFavorites();if(!document.getElementById('community').classList.contains('hidden'))renderCommunity();renderHome();renderExplore();return}const uid=user.id,account=document.getElementById('account');let profileError=null,listsError=null;const profileTask=invLoadProfile().then(()=>{if(invUser?.id!==uid)return;refreshAccountNav();if(account&&!account.classList.contains('hidden'))renderAccount()}).catch(error=>{profileError=error;console.error('Inversora: no se pudo recuperar la foto y los datos del perfil:',error);if(invUser?.id===uid){refreshAccountNav();if(account&&!account.classList.contains('hidden'))renderAccount()}});const listsTask=invLoadLists().catch(error=>{listsError=error;console.error('Inversora: no se pudieron cargar las listas:',error);if(invUser?.id===uid)invListsCache=[]});await Promise.all([profileTask,listsTask]);if(invUser?.id!==uid)return;refreshAccountNav();if(account&&!account.classList.contains('hidden'))renderAccount();const favorites=document.getElementById('favorites'),community=document.getElementById('community');if(favorites&&!favorites.classList.contains('hidden'))renderFavorites();if(community&&!community.classList.contains('hidden'))renderCommunity();renderHome();renderExplore();if(profileError||listsError)invNotice('Tu sesión sigue activa. Algunos datos del perfil o de tus listas no se han podido cargar; inténtalo de nuevo en unos instantes.')}catch(e){console.error('Inversora sync:',e);if(invUser||(arguments.length&&authUser))invNotice('No se han podido sincronizar tus datos. Comprueba la conexión e inténtalo de nuevo.')}}
+/* Sesión resiliente: un fallo de perfil/listas/comunidad (RLS, tabla aún no
+   creada, red) nunca debe parecer un error de inicio de sesión ni romper la
+   sesión. Y una sesión caducada/inválida se limpia sola, sin aviso visible. */
+function invIsInvalidSessionError(e){
+ const m=String(e?.message||e||'');
+ return /refresh token|session.*(expired|invalid|not found)|invalid.*(jwt|token)|auth session missing|user not found|invalid claim/i.test(m)||e?.status===401||e?.code==='session_not_found'||e?.code==='refresh_token_not_found';
+}
+function invClearSessionState(){
+ invUser=null;invProfile=null;invListsCache=[];invDefaultListId=null;
+ try{localStorage.removeItem('inversora_last_activity_v1')}catch(_){}
+ refreshAccountNav();
+ const account=document.getElementById('account'),favorites=document.getElementById('favorites'),community=document.getElementById('community');
+ if(account&&!account.classList.contains('hidden'))renderAccount();
+ if(favorites&&!favorites.classList.contains('hidden'))renderFavorites();
+ if(community&&!community.classList.contains('hidden')&&typeof renderCommunity==='function')renderCommunity();
+ renderHome();renderExplore();
+}
+async function invDropInvalidSession(){
+ // Limpieza local silenciosa: no se avisa al servidor ni se muestra error.
+ try{await invDb.auth.signOut({scope:'local'})}catch(_){}
+ invClearSessionState();
+}
+async function invLoadAccountData(uid){
+ // Perfil y listas en paralelo; cada fallo se registra en consola y se
+ // degrada (nombre/email vienen de la propia sesión), sin aviso al usuario.
+ const account=document.getElementById('account');
+ await Promise.allSettled([
+  invLoadProfile().then(()=>{if(invUser?.id!==uid)return;refreshAccountNav();if(account&&!account.classList.contains('hidden'))renderAccount()})
+   .catch(error=>{console.warn('Inversora: perfil no cargado (la sesión sigue activa):',error?.message||error);if(invUser?.id===uid){refreshAccountNav();if(account&&!account.classList.contains('hidden'))renderAccount()}}),
+  invLoadLists().catch(error=>{console.warn('Inversora: listas no cargadas (la sesión sigue activa):',error?.message||error);if(invUser?.id===uid&&!invListsCache.length)invListsCache=[]})
+ ]);
+}
+async function invRefresh(authUser){
+ try{
+  let user;
+  if(arguments.length){
+   user=authUser||null;
+  }else{
+   const {data,error}=await invDb.auth.getUser();
+   if(error){
+    if(invIsInvalidSessionError(error)){await invDropInvalidSession();return}
+    // Error de red/servidor: conservar la sesión conocida, sin aviso.
+    console.warn('Inversora: no se pudo verificar la sesión:',error?.message||error);
+    return;
+   }
+   user=data?.user||null;
+  }
+  invUser=user;
+  if(!user){invClearSessionState();return}
+  const uid=user.id;
+  refreshAccountNav();
+  const account=document.getElementById('account');
+  if(account&&!account.classList.contains('hidden'))renderAccount();
+  await invLoadAccountData(uid);
+  if(invUser?.id!==uid)return;
+  refreshAccountNav();
+  if(account&&!account.classList.contains('hidden'))renderAccount();
+  const favorites=document.getElementById('favorites'),community=document.getElementById('community');
+  if(favorites&&!favorites.classList.contains('hidden'))renderFavorites();
+  if(community&&!community.classList.contains('hidden')&&typeof renderCommunity==='function')renderCommunity();
+  renderHome();renderExplore();
+ }catch(e){
+  // Última red: nunca un aviso global de «sincronización» al usuario.
+  console.warn('Inversora: refresco de sesión degradado:',e?.message||e);
+  if(invIsInvalidSessionError(e))await invDropInvalidSession();
+ }
+}
 function invNotice(message){const node=document.getElementById('invGlobalNotice');if(node){node.textContent=message;node.hidden=false;setTimeout(()=>node.hidden=true,6500)}}
 async function saveLists(lists){invListsCache=lists;renderFavorites()}
 async function toggleFavorite(name,detail=false){if(!invUser){showView('account');authMode='register';renderAccount();const m=document.getElementById('authMessage');if(m){m.className='auth-message ok';m.textContent='Crea una cuenta gratuita o inicia sesión para guardar tus inversiones y sincronizarlas.'}return}try{let base=invListsCache.find(x=>x.name==='Favoritos');if(!base){const r=await invDb.from('favorite_lists').insert({user_id:invUser.id,name:'Favoritos'}).select().single();if(r.error)throw r.error;base={...r.data,items:[]};invListsCache.unshift(base)}const exists=base.items.includes(name);if(exists){const {data:row}=await invDb.from('favorite_items').select('id').eq('list_id',base.id).eq('investment_key',name).maybeSingle();if(row){const r=await invDb.from('favorite_items').delete().eq('id',row.id);if(r.error)throw r.error}base.items=base.items.filter(x=>x!==name)}else{const r=await invDb.from('favorite_items').insert({list_id:base.id,investment_key:name,investment_name:name});if(r.error)throw r.error;base.items.push(name)}renderHome();renderExplore();renderFavorites();if(detail)openDetail(name)}catch(e){console.error(e);alert('No se ha podido guardar el favorito: '+e.message)}}
@@ -3306,7 +3377,7 @@ async function submitAuth(ev){
    const {data,error}=await invDb.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin+'/?auth=confirmed',data:{display_name:name,first_name,last_name,accepted_terms_version:'2026-11-09',accepted_terms_at:new Date().toISOString()}}});
    if(error)throw error;
    if(data.session){
-    invUser=data.user;invPendingConfirmationEmail='';await invLoadProfile();await invLoadLists();renderAccount();renderFavorites();refreshAccountNav();
+    invUser=data.user;invPendingConfirmationEmail='';refreshAccountNav();renderAccount();await invLoadAccountData(data.user.id);renderAccount();renderFavorites();refreshAccountNav();
     invNotice('Tu cuenta se ha creado correctamente.');
    }else if(data.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0){
     authMode='login';renderAccount();
@@ -3317,7 +3388,7 @@ async function submitAuth(ev){
    }
   }else{
    const {data,error}=await invDb.auth.signInWithPassword({email,password});if(error)throw error;
-   invUser=data.user;invPendingConfirmationEmail='';await invLoadProfile();await invLoadLists();renderAccount();renderFavorites();refreshAccountNav();
+   invUser=data.user;invPendingConfirmationEmail='';refreshAccountNav();renderAccount();await invLoadAccountData(data.user.id);renderAccount();renderFavorites();refreshAccountNav();
    invNotice('Sesión iniciada correctamente.');
   }
  }catch(e){
@@ -3335,10 +3406,10 @@ async function resendConfirmationEmail(){
   const {error}=await invDb.auth.resend({type:'signup',email:invPendingConfirmationEmail,options:{emailRedirectTo:window.location.origin+'/?auth=confirmed'}});
   if(error)throw error;
   if(msg){msg.className='auth-message ok';msg.textContent='Solicitud realizada. Si la cuenta necesita confirmación, Supabase enviará otro mensaje. Revisa también spam y promociones.'}
- }catch(e){if(msg){msg.className='auth-message';msg.textContent=e.message||'No se ha podido reenviar el correo.'}}
+ }catch(e){if(msg){msg.className='auth-message';msg.textContent=invAuthErrorText(e)}}
  finally{if(btn){btn.disabled=false;btn.textContent='Reenviar correo de confirmación'}}
 }
-async function logoutLocal(){await invDb.auth.signOut();invUser=null;invProfile=null;invListsCache=[];authMode='login';renderAccount();renderFavorites();refreshAccountNav()}
+async function logoutLocal(){try{await invDb.auth.signOut()}catch(e){try{await invDb.auth.signOut({scope:'local'})}catch(_){}}authMode='login';invClearSessionState();renderAccount();renderFavorites();refreshAccountNav()}
 async function startSocialAuth(provider){const m=document.getElementById('authMessage');if(m){m.className='auth-message';m.textContent='Conectando con Google…'}try{const {error}=await invDb.auth.signInWithOAuth({provider,options:{redirectTo:window.location.origin}});if(error)throw error}catch(e){if(m){m.className='auth-message';const message=String(e?.message||'');m.textContent=/provider is not enabled/i.test(message)?'Google todavía no está activado en la autenticación de Inversora. El acceso por correo sigue disponible; para activar Google faltan las credenciales OAuth del proveedor en Supabase.':'No se ha podido iniciar el acceso con Google. '+message}}}
 // Keep the legacy screen transitions, but load cloud data before presenting account/favorites/community.
 const invOriginalShowView=showView;
@@ -3350,11 +3421,15 @@ invDb.auth.onAuthStateChange((event,session)=>{
     await invRefresh(session?.user||null);
     if(session&&invPendingReviewAsset)invMaybeOpenPendingReview();
     const params=new URLSearchParams(window.location.search);
-    const authError=params.get('error_description')||params.get('error');
-    if(authError){
+    const hashParams=new URLSearchParams(String(window.location.hash||'').replace(/^#\/?/,''));
+    const authError=params.get('error_description')||params.get('error')||hashParams.get('error_description')||hashParams.get('error');
+    if(authError&&!session){
+      // Error al volver de Google/Apple o de un enlace de correo: mensaje
+      // claro en español y URL limpia, sin el texto técnico del proveedor.
+      window.history.replaceState({},document.title,window.location.pathname+'#/mi-perfil');
       showView('account');
       const msg=document.getElementById('authMessage');
-      if(msg){msg.className='auth-message';msg.textContent='No se ha podido confirmar el acceso: '+decodeURIComponent(authError.split('+').join(' '));}
+      if(msg){msg.className='auth-message';msg.textContent=/provider is not enabled|unsupported provider/i.test(authError)?'Ese método de acceso todavía no está disponible. Puedes entrar con tu correo y contraseña.':/expired|invalid/i.test(authError)?'Ese enlace de acceso había caducado o ya se había usado. Inicia sesión de nuevo o pide un enlace nuevo.':'No se ha podido completar el acceso. Inténtalo de nuevo o entra con tu correo y contraseña.'}
       return;
     }
     if(params.get('auth')==='confirmed'&&session){
@@ -4705,7 +4780,7 @@ html,body{background:#e7edf7!important;background-color:#e7edf7!important}
    const {error}=await invDb.auth.signInWithOAuth({provider:p,options:{redirectTo:window.location.origin}});
    if(error)throw error;
   }catch(e){
-   if(msg){msg.className='auth-message pr-auth-message';const m=String(e?.message||'');msg.textContent=/provider is not enabled/i.test(m)?'El acceso con '+(p==='google'?'Google':'Apple')+' aún no está activado en Supabase. Hay que habilitar el proveedor y añadir sus credenciales.':'No se ha podido iniciar el acceso. '+m}
+   if(msg){msg.className='auth-message pr-auth-message';const m=String(e?.message||'');msg.textContent=/provider is not enabled|unsupported provider/i.test(m)?'El acceso con '+(p==='google'?'Google':'Apple')+' todavía no está disponible. Puedes entrar con tu correo y contraseña.':'No se ha podido iniciar el acceso con '+(p==='google'?'Google':'Apple')+'. Inténtalo de nuevo o entra con tu correo.'}
    buttons.forEach(b=>b.disabled=false);
   }
  };
@@ -4773,14 +4848,18 @@ html,body{background:#e7edf7!important;background-color:#e7edf7!important}
   try{
    // Releer la sesión fuera del callback de Auth y después de cargar todos los scripts.
    const {data,error}=await invDb.auth.getSession();
-   if(error)throw error;
+   if(error){
+    if(typeof invIsInvalidSessionError==='function'&&invIsInvalidSessionError(error)){await invDropInvalidSession();return}
+    console.warn('Inversora: sesión no verificada al cargar:',error?.message||error);return;
+   }
    const user=data?.session?.user||null;
    if(!user){
     if(!invUser){invProfile=null;if(typeof window.refreshAccountNav==='function')window.refreshAccountNav()}
     return;
    }
    invUser=user;
-   await invLoadProfile();
+   if(typeof window.refreshAccountNav==='function')window.refreshAccountNav();
+   try{await invLoadProfile()}catch(profileError){console.warn('Inversora: perfil no cargado al restaurar sesión:',profileError?.message||profileError)}
    if(invUser?.id!==user.id)return;
    // Respaldo para futuras sesiones si la consulta del perfil tarda o falla.
    if(!invProfile?.avatar_url&&user.user_metadata?.avatar_url){
