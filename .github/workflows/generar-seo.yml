@@ -1,0 +1,51 @@
+# Regenera las páginas estáticas SEO de Inversora (activos/, categorias/,
+# sitemap.xml, robots.txt) cada vez que cambia el contenido del que salen.
+# El commit del bot solo toca archivos generados, que no están en los paths
+# que disparan el workflow, así que no hay bucle.
+name: Generar páginas SEO
+
+"on":
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - scripts/generar-paginas-seo.js
+      - .github/workflows/generar-seo.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: generar-seo
+  cancel-in-progress: false
+
+jobs:
+  generar-seo:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el repositorio (main)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Generar páginas SEO
+        run: node scripts/generar-paginas-seo.js
+
+      - name: Commit y push si hay cambios generados
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add activos/ categorias/ sitemap.xml robots.txt
+          if git diff --cached --quiet; then
+            echo "Sin cambios en las páginas generadas; nada que commitear."
+            exit 0
+          fi
+          git commit -m "Inversora SEO: páginas de activos generadas"
+          git push origin HEAD:main
