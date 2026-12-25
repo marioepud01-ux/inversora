@@ -1287,7 +1287,7 @@ td,th{border-color:#e7eef8!important}
  .asset-print-sheet,.asset-print-sheet *{visibility:visible!important}
  .asset-print-sheet{display:block!important;position:absolute!important;left:0!important;top:0!important;width:100%!important;height:278mm!important;max-height:278mm!important;overflow:hidden!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important;background:#fff!important;font:8.4pt/1.32 Arial,Helvetica,sans-serif!important;color:#101828!important}
  .asset-print-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 0 7px;border-bottom:2px solid #155eef}
- .asset-print-brand{font-size:20pt;font-weight:900;letter-spacing:-1px;color:#101828}.asset-print-brand span{color:#155eef}
+ .asset-print-brand{display:flex;align-items:center;gap:9px;font-size:20pt;font-weight:900;letter-spacing:-1px;color:#10294e}.asset-print-brand .brand-mark,.asset-print-brand .brand-mark svg{width:38px;height:38px;flex-basis:38px}.asset-print-brand span{color:#155eef}
  .asset-print-head>span{font-size:7pt;font-weight:800;letter-spacing:.08em;color:#155eef;text-align:right}
  .asset-print-sheet h1{font-size:19pt;line-height:1.05;letter-spacing:-.5px;margin:10px 0 4px}
  .asset-print-lead{font-size:8.3pt;color:#475467;margin:0 0 9px}
@@ -1474,12 +1474,93 @@ td,th{border-color:#e7eef8!important}
  #detail .ra-detail .ra-actions button{font-size:14px}
 }
 </style>
+
+<style id="inversora-ficha-visual-max">
+/* Logo canónico: mismo SVG en cabecera, menú e impresión (sustituye el glifo ↗ de fuente) */
+.logo:before{content:none!important;display:none!important}
+.brand-mark{display:inline-grid;place-items:center;flex:0 0 34px;width:34px;height:34px}
+.brand-mark svg{display:block;width:34px;height:34px;filter:drop-shadow(0 5px 12px rgba(21,94,239,.30))}
+.inv-header .brand-word{color:#10294e}.inv-header .brand-word>span{color:#155eef}
+#invSidebar .inv-sidebar-brand:before{content:none!important;display:none!important;background:none!important}
+#invSidebar .inv-sidebar-brand .brand-mark{flex-basis:34px}
+/* Identidad sutil por categoría */
+.ra-detail{--ra-accent:#155eef;--ra-accent2:#528bff;--ra-soft:#eef4ff}
+.ra-cat-inmobiliario{--ra-accent:#079477;--ra-accent2:#12b76a;--ra-soft:#e8f8f3}
+.ra-cat-empresas{--ra-accent:#6941c6;--ra-accent2:#9e77ed;--ra-soft:#f2efff}
+.ra-cat-alternativos{--ra-accent:#b54708;--ra-accent2:#f79009;--ra-soft:#fff5e8}
+.ra-detail .ra-hero{position:relative;background:radial-gradient(circle at 88% -10%,color-mix(in srgb,var(--ra-accent2) 55%,transparent) 0,transparent 42%),radial-gradient(circle at 8% 115%,rgba(82,139,255,.35) 0,transparent 45%),linear-gradient(125deg,#10294e,#123a6e 58%,#155eef 130%)}
+.ra-detail .ra-symbol{background:linear-gradient(135deg,var(--ra-accent),var(--ra-accent2));border-color:transparent;color:#fff;box-shadow:0 8px 20px rgba(16,24,40,.28)}
+.ra-detail .ra-category-pill{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);color:#fff}
+.ra-detail .ra-section{border-left-color:color-mix(in srgb,var(--ra-accent) 35%,#fff)}
+.ra-detail .ra-section:hover{border-left-color:var(--ra-accent)}
+.ra-detail .ra-section-number{background:var(--ra-soft);color:var(--ra-accent)}
+.ra-detail .ra-section-icon{background:var(--ra-soft);color:var(--ra-accent)}
+.ra-detail .ra-nav{scroll-snap-type:x proximity}
+.ra-detail .ra-nav a{scroll-snap-align:start;white-space:nowrap;transition:background .18s,color .18s,transform .18s}
+.ra-detail .ra-nav a:hover,.ra-detail .ra-nav a:focus-visible{background:var(--ra-soft);color:var(--ra-accent);transform:translateY(-1px)}
+/* Medidores vivos */
+.ra-meter-body{min-width:0;flex:1}
+.ra-meter-bar{display:block;height:6px;margin:6px 0 7px;border-radius:99px;background:#e9eef6;overflow:hidden}
+.ra-meter-bar i{display:block;height:100%;width:var(--w,0%);border-radius:99px;background:linear-gradient(90deg,var(--ra-accent),var(--ra-accent2))}
+.ra-meter.amber .ra-meter-bar i{background:linear-gradient(90deg,#d97706,#f79009)}
+.ra-meter.teal .ra-meter-bar i{background:linear-gradient(90deg,#079477,#12b76a)}
+.ra-meter.violet .ra-meter-bar i{background:linear-gradient(90deg,#6941c6,#9e77ed)}
+.ra-meter{transition:border-color .18s,box-shadow .18s,transform .18s}
+.ra-meter:hover{border-color:color-mix(in srgb,var(--ra-accent) 40%,#fff);box-shadow:0 10px 24px rgba(16,24,40,.08);transform:translateY(-2px)}
+/* Ejemplo en euros con mini-barras */
+.ra-example{background:linear-gradient(135deg,var(--ra-soft),#fff 72%);border:1px solid color-mix(in srgb,var(--ra-accent) 28%,#fff)}
+.ra-example-viz{display:grid;gap:6px;margin:12px 0 4px}
+.ra-example-bar{display:grid;grid-template-columns:92px minmax(0,1fr);align-items:center;gap:10px;font-size:12px;font-weight:800;color:#10294e}
+.ra-example-bar i{display:block;height:10px;width:var(--w,10%);min-width:18px;border-radius:99px;background:linear-gradient(90deg,var(--ra-accent),var(--ra-accent2))}
+.ra-example-viz small{color:#667085;font-size:11px;font-weight:600}
+/* Botones: invitan a tocar */
+.ra-detail button{transition:transform .16s,box-shadow .16s,background .16s,border-color .16s,color .16s;-webkit-tap-highlight-color:transparent}
+.ra-detail .ra-primary-action{background:linear-gradient(135deg,#155eef,#528bff)!important;border-color:#155eef!important;color:#fff!important;box-shadow:0 8px 20px rgba(21,94,239,.28)}
+.ra-detail .ra-primary-action:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(21,94,239,.34)}
+.ra-detail .ra-primary-action:active{transform:scale(.98)}
+.ra-detail .asset-print-btn:hover,.ra-detail .detail-favorite:hover,.ra-detail .asset-rate-btn:hover{border-color:#84adff!important;background:#f5f8ff!important;transform:translateY(-2px)}
+.ra-detail button:focus-visible,.ra-detail a:focus-visible,.ra-detail summary:focus-visible{outline:3px solid rgba(21,94,239,.45);outline-offset:2px}
+/* Relacionados */
+.ra-related{margin-top:26px;padding:clamp(18px,3vw,26px);border:1px solid #e4eaf3;border-radius:20px;background:linear-gradient(145deg,#fbfcff,#fff)}
+.ra-related-head h2{margin:0;color:#10294e;font-size:21px;letter-spacing:-.4px}
+.ra-related-head p{margin:5px 0 15px;color:#667085;font-size:13px}
+.ra-related-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.ra-related-card{display:flex;align-items:center;gap:12px;min-height:72px;padding:14px;border:1px solid #e4eaf3;border-radius:16px;background:#fff;text-align:left;cursor:pointer;min-width:0}
+.ra-related-card:hover{border-color:color-mix(in srgb,var(--ra-accent) 45%,#fff);box-shadow:0 12px 26px rgba(16,24,40,.09);transform:translateY(-2px)}
+.ra-related-icon{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:12px;background:var(--ra-soft);color:var(--ra-accent);font-size:19px;font-weight:900}
+.ra-related-copy{display:grid;gap:3px;min-width:0;flex:1}
+.ra-related-copy b{color:#10294e;font-size:15px;line-height:1.25}
+.ra-related-copy small{color:#667085;font-size:12px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ra-related-arrow{color:var(--ra-accent);font-size:19px;font-weight:900}
+/* Escritorio: índice pegajoso ya existente + respiro; móvil: táctil y sin desborde */
+@media(min-width:1100px){.ra-detail .ra-nav{top:76px}.ra-detail .ra-hero{padding:44px}}
+@media(max-width:650px){
+ .ra-detail{overflow:hidden}.ra-detail .ra-hero h1{font-size:clamp(30px,9vw,38px)!important;letter-spacing:-1.2px!important}
+ .ra-detail .ra-nav{margin-inline:-2px}.ra-detail .ra-nav a{min-height:42px;display:inline-flex;align-items:center}
+ .ra-related-grid{grid-template-columns:1fr}.ra-related-card{min-height:68px}
+ .ra-example-bar{grid-template-columns:78px minmax(0,1fr)}
+ .ra-detail .ra-cta-row button,.ra-detail .ra-actions button{min-height:52px}
+ .brand-mark,.brand-mark svg{width:32px;height:32px;flex-basis:32px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .ra-meter-bar i,.ra-example-bar i{animation:raBarGrow .8s cubic-bezier(.2,.8,.2,1) both;transform-origin:left}
+ @keyframes raBarGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+ .ra-detail .ra-hero-copy{animation:raEnter .45s ease both}
+}
+@media(prefers-reduced-motion:reduce){.ra-detail *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* Impresión: colores exactos, sin alterar */
+@media print{
+ *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}
+ .brand-mark svg{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+ .ra-related,.ra-nav,.ra-actions,.ra-cta-row{display:none!important}
+}
+</style>
 </head>
 <body>
 <div class="app">
 <header class="inv-header">
 <div class="header-brand-group">
-<button class="logo" type="button" onclick="showView('home')" aria-label="Inversora, volver al inicio"><span class="brand-word">Invers<span>ora</span></span></button>
+<button class="logo" type="button" onclick="showView('home')" aria-label="Inversora, volver al inicio"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 512 512" role="img" aria-hidden="true" focusable="false"><defs><linearGradient id="invLogoGrad" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#155eef"/><stop offset="1" stop-color="#528bff"/></linearGradient></defs><rect width="512" height="512" rx="144" fill="url(#invLogoGrad)"/><path d="M144 344 344 144M192 144h152v152" fill="none" stroke="#fff" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="brand-word">Invers<span>ora</span></span></button>
 </div>
 <nav class="desktop-main-nav" id="desktopMainNav" aria-label="Navegación principal">
 <button class="desktop-nav-link active" data-view="home" onclick="showView('home')">Inicio</button>
@@ -1528,7 +1609,7 @@ td,th{border-color:#e7eef8!important}
 <button class="inv-sidebar-link" data-view="account" onclick="invMenuNavigate('account')"><span class="inv-sidebar-icon">◉</span><span>Mi perfil</span></button>
 </div>
 </div>
-<div class="inv-sidebar-foot"><div class="logo inv-sidebar-brand" aria-label="Inversora"><span class="brand-word">Invers<span>ora</span></span></div></div>
+<div class="inv-sidebar-foot"><div class="logo inv-sidebar-brand" aria-label="Inversora"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 512 512" role="img" aria-hidden="true" focusable="false"><defs><linearGradient id="invLogoGradSide" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#155eef"/><stop offset="1" stop-color="#528bff"/></linearGradient></defs><rect width="512" height="512" rx="144" fill="url(#invLogoGradSide)"/><path d="M144 344 344 144M192 144h152v152" fill="none" stroke="#fff" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="brand-word">Invers<span>ora</span></span></div></div>
 </aside>
 
 <div id="invGlobalNotice" role="status" hidden style="position:fixed;z-index:1000;bottom:18px;left:50%;transform:translateX(-50%);max-width:min(92vw,620px);padding:13px 18px;background:#101828;color:white;border-radius:12px;box-shadow:0 8px 30px #0003"></div>
@@ -2291,7 +2372,7 @@ function printAssetSheet(){
  html,body{margin:0;padding:0;background:#fff;color:#101828;font:8.4pt/1.32 Arial,Helvetica,sans-serif}
  .asset-print-sheet{display:block;width:100%;min-height:278mm;max-height:278mm;overflow:hidden;background:#fff}
  .asset-print-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 0 7px;border-bottom:2px solid #155eef}
- .asset-print-brand{font-size:20pt;font-weight:900;letter-spacing:-1px;color:#101828}.asset-print-brand span{color:#155eef}
+ .asset-print-brand{display:flex;align-items:center;gap:9px;font-size:20pt;font-weight:900;letter-spacing:-1px;color:#10294e}.asset-print-brand .brand-mark,.asset-print-brand .brand-mark svg{width:38px;height:38px;flex-basis:38px}.asset-print-brand span{color:#155eef}
  .asset-print-head>span{font-size:7pt;font-weight:800;letter-spacing:.08em;color:#155eef;text-align:right}
  .asset-print-sheet h1{font-size:19pt;line-height:1.05;letter-spacing:-.5px;margin:10px 0 4px}
  .asset-print-lead{font-size:8.3pt;color:#475467;margin:0 0 9px}
@@ -2683,7 +2764,7 @@ function openRemuneratedAccountDetail(i){
  const cash=Math.max(0,Math.min(5,(Number(i.cash)||0)/2));
  const dedication=Math.max(0,Math.min(5,(10-(Number(i.effort)||5))/2));
  const dedicationLabel=dedication>=3.5?'alta: casi un trabajo':dedication>=2?'media: seguimiento regular':'baja: casi se cuida solo';
- const meter=(icon,label,value,note,kind)=>'<article class="ra-meter '+kind+'"><span class="ra-meter-icon">'+icon+'</span><div><span class="ra-meter-label">'+label+'</span><span class="ra-dots" aria-label="'+value.toLocaleString('es-ES',{maximumFractionDigits:1})+' de 5">'+[1,2,3,4,5].map(n=>'<i class="'+(value>=n-.25?'on':'')+'"></i>').join('')+'</span><small>'+note+'</small></div></article>';
+ const meter=(icon,label,value,note,kind)=>'<article class="ra-meter '+kind+'"><span class="ra-meter-icon" aria-hidden="true">'+icon+'</span><div class="ra-meter-body"><span class="ra-meter-label">'+label+'</span><span class="ra-dots" role="img" aria-label="'+value.toLocaleString('es-ES',{maximumFractionDigits:1})+' de 5">'+[1,2,3,4,5].map(n=>'<i class="'+(value>=n-.25?'on':'')+'"></i>').join('')+'</span><span class="ra-meter-bar" aria-hidden="true"><i style="--w:'+Math.round(value/5*100)+'%"></i></span><small>'+note+'</small></div></article>';
  const fav=(typeof invListsCache!=='undefined'&&invListsCache.some(l=>l.name==='Favoritos'&&(l.items||[]).includes(i.name)))||isFavorite(i.name);
  const idx=investments.findIndex(x=>x.name===i.name),previous=investments[(idx-1+investments.length)%investments.length],next=investments[(idx+1)%investments.length];
  const stars=v=>'★'.repeat(Math.round(v))+'☆'.repeat(5-Math.round(v));
@@ -2694,12 +2775,19 @@ function openRemuneratedAccountDetail(i){
  const liquidityLabel=liq>=4?'Alta':liq>=3?'Media':liq>=2?'Limitada':'Baja';
  const incomeLabel=/no genera|sin cobros|no suele generar/i.test(String(guide.income||''))?'No genera cobros por sí mismo':/depende|puede|normalmente|suele/i.test(String(guide.income||''))?'Los cobros dependen del resultado':'Puede generar cobros';
  const categoryLabel=String(i.cat||'Inversión');
+ const catKey=/inmobiliario/i.test(categoryLabel)?'inmobiliario':/empresa|negocio/i.test(categoryLabel)?'empresas':/alternativo/i.test(categoryLabel)?'alternativos':'mercados';
+ const catIcon={mercados:'↗',inmobiliario:'⌂',empresas:'▣',alternativos:'◆'}[catKey];
+ const related=investments.filter(x=>x.name!==i.name&&x.cat===i.cat).sort((a,b)=>((b.catalogSubtype===i.catalogSubtype)-(a.catalogSubtype===i.catalogSubtype))||String(a.name).localeCompare(String(b.name),'es')).slice(0,4);
+ const relatedHtml=related.length?'<section class="ra-related" aria-label="Activos relacionados"><div class="ra-related-head"><h2>Sigue explorando</h2><p>Activos cercanos a '+esc(i.name)+' para comparar sin perder el hilo.</p></div><div class="ra-related-grid">'+related.map(x=>'<button type="button" class="ra-related-card" onclick="openDetail('+JSON.stringify(x.name).replace(/"/g,'&quot;')+')"><span class="ra-related-icon" aria-hidden="true">'+catIcon+'</span><span class="ra-related-copy"><b>'+esc(x.name)+'</b><small>'+esc((window.invFicha&&window.invFicha[x.name]&&window.invFicha[x.name].frase)||x.desc||x.catalogSubtype||'')+'</small></span><span class="ra-related-arrow" aria-hidden="true">→</span></button>').join('')+'</div></section>':'';
+ const exampleText=String(story?story.ejemplo:guide.example||'');
+ const euroAmounts=[...exampleText.matchAll(/(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?)\s*€/g)].map(m=>({label:m[0],value:parseFloat(m[1].replace(/\./g,'').replace(',','.'))})).filter(x=>x.value>0).slice(0,4);
+ const exampleViz=euroAmounts.length>=2?'<div class="ra-example-viz" aria-hidden="true">'+euroAmounts.map((x,j)=>'<div class="ra-example-bar"><span>'+esc(x.label)+'</span><i style="--w:'+Math.max(6,Math.round(x.value/Math.max(...euroAmounts.map(y=>y.value))*100))+'%"></i></div>').join('')+'<small>Las cifras del ejemplo, en proporción</small></div>':'';
  const ret=String(i.ret||'No especificada');
  const capital=String(i.capital||'Depende del producto y proveedor');
  const howCards='<div class="ra-steps"><article><span>01</span><div><b>Entiende qué estás comprando</b><p>'+esc(guide.mechanism)+'</p></div></article><article><span>02</span><div><b>Identifica de dónde saldría el dinero</b><p>'+esc(guide.income)+'</p></div></article><article><span>03</span><div><b>Piensa cómo recuperarías tu inversión</b><p>'+esc(guide.example)+'</p></div></article></div>';
- document.getElementById('detail').innerHTML='<section class="section ra-page"><article class="detail asset-detail ra-detail">'+
+ document.getElementById('detail').innerHTML='<section class="section ra-page"><article class="detail asset-detail ra-detail ra-cat-'+catKey+'" data-category="'+esc(categoryLabel)+'">'+
  '<div class="ra-topbar"><button class="back" onclick="showView(\'explore\')">← Explorar activos</button><div class="ra-topbar-actions"><button type="button" class="ra-top-fav '+(fav?'is-favorite':'')+'" aria-label="'+(fav?'Quitar de favoritos':'Añadir a favoritos')+'" aria-pressed="'+(fav?'true':'false')+'" title="'+(fav?'Quitar de favoritos':'Añadir a favoritos')+'" onclick="toggleFavorite('+safeName+',true)">'+(fav?'♥':'♡')+'</button><span class="ra-guide-label"><i></i> Guía clara de inversión · '+esc(categoryLabel)+'</span></div></div>'+
- '<header class="ra-hero"><div class="ra-hero-copy"><div class="ra-breadcrumb">'+esc(categoryLabel.toLocaleUpperCase('es'))+' <span>›</span> '+esc(subtypeFor(i).toLocaleUpperCase('es'))+'</div><div class="ra-title-row"><span class="ra-symbol">↗</span><span class="ra-category-pill">'+esc(subtypeFor(i))+'</span></div><h1>'+esc(i.name)+'</h1><p class="ra-lead">'+esc(story?story.frase:guide.intro)+'</p><div class="ra-hero-tags"><span>◷ Facilidad de salida '+esc(liquidityLabel.toLowerCase())+'</span><span>⌑ Riesgo '+esc(riskLabel.toLowerCase())+'</span><span>↗ '+esc(incomeLabel)+'</span></div></div>'+
+ '<header class="ra-hero"><div class="ra-hero-copy"><div class="ra-breadcrumb">'+esc(categoryLabel.toLocaleUpperCase('es'))+' <span>›</span> '+esc(subtypeFor(i).toLocaleUpperCase('es'))+'</div><div class="ra-title-row"><span class="ra-symbol" aria-hidden="true">'+catIcon+'</span><span class="ra-category-pill">'+esc(subtypeFor(i))+'</span></div><h1>'+esc(i.name)+'</h1><p class="ra-lead">'+esc(story?story.frase:guide.intro)+'</p><div class="ra-hero-tags"><span>◷ Facilidad de salida '+esc(liquidityLabel.toLowerCase())+'</span><span>⌑ Riesgo '+esc(riskLabel.toLowerCase())+'</span><span>↗ '+esc(incomeLabel)+'</span></div></div>'+
  '<aside class="ra-rate-card"><span class="ra-rate-eyebrow">RANGO ORIENTATIVO DEL CATÁLOGO</span><strong>'+esc(ret)+'</strong><span class="ra-rate-caption">Rango general para orientar, no rentabilidad histórica ni oferta vigente. Puede haber pérdidas.</span><div class="ra-rate-divider"></div><div class="ra-rating-pair"><div class="ra-rating-item"><span class="ra-rating-label">Valoración Inversora <button type="button" class="score-help-btn ra-score-help" aria-label="Cómo se calcula la valoración de Inversora" title="Ver cómo se calcula la valoración de Inversora" onclick="event.stopPropagation();showScoreBreakdown('+safeName+')">?</button></span><div class="ra-rating-line"><span class="ra-stars" aria-label="'+score.toLocaleString('es-ES',{maximumFractionDigits:1})+' de 5 estrellas">'+stars(score)+'</span><b>'+score.toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1})+'<small>/5</small></b></div><small class="ra-rating-caption">Criterio editorial de Inversora</small></div><button class="ra-rating-item ra-community-rating ra-community-rating-trigger" type="button" data-open-community-review data-review-asset="'+esc(i.name)+'" aria-label="Abrir y añadir tu valoración de la comunidad"><span class="ra-rating-label">Valoración de la comunidad <small class="ra-community-cta">· Valorar</small></span><span class="ra-rating-line"><span class="ra-stars" id="ra-community-stars" aria-label="Aún sin valoraciones">☆☆☆☆☆</span><b id="ra-community-score">—<small>/5</small></b></span><small class="ra-rating-caption" id="ra-community-count">Aún sin valoraciones</small></button></div></aside></header>'+
  '<nav class="ra-nav" aria-label="Secciones de la ficha"><a href="#/ra-at-glance" onclick="event.preventDefault();document.getElementById(&quot;ra-at-glance&quot;)?.scrollIntoView({behavior:&quot;smooth&quot;})">En 10 segundos</a><a href="#/ra-flow" onclick="event.preventDefault();document.getElementById(&quot;ra-flow&quot;)?.scrollIntoView({behavior:&quot;smooth&quot;})">De dónde sale el dinero</a><a href="#/ra-costs" onclick="event.preventDefault();document.getElementById(&quot;ra-costs&quot;)?.scrollIntoView({behavior:&quot;smooth&quot;})">Costes e impuestos</a><a href="#/ra-fit" onclick="event.preventDefault();document.getElementById(&quot;ra-fit&quot;)?.scrollIntoView({behavior:&quot;smooth&quot;})">¿Es para ti?</a><a href="#/ra-errors" onclick="event.preventDefault();document.getElementById(&quot;ra-errors&quot;)?.scrollIntoView({behavior:&quot;smooth&quot;})">Errores caros</a></nav>'+
  '<section class="ra-overview ra-section" id="ra-at-glance"><div class="ra-section-head"><span class="ra-section-number">01</span><span class="ra-section-icon">◈</span><div class="ra-section-heading-copy"><h2>En 10 segundos</h2><p>Lo esencial de '+esc(i.name)+', sin rodeos.</p></div></div><p class="ra-overview-lead ra-story-frase">'+esc(story?story.frase:guide.intro)+'</p><div class="ra-meters">'+
@@ -2711,12 +2799,13 @@ function openRemuneratedAccountDetail(i){
  metric('↗','Rango de referencia',esc(ret),'Orientativo del catálogo; puede haber pérdidas','blue')+
  metric('€','Capital para empezar',esc(capital),'Confirma el mínimo real antes de contratar','violet')+
  '</div><div class="ra-summary-strip"><span class="ra-summary-icon">✓</span><p><b>La pregunta clave:</b> ¿quién te pagaría, cuánto te quedaría tras costes e impuestos y qué tendría que pasar para perder dinero?</p></div></section>'+
- section('ra-flow','02','¿De dónde sale el dinero?','El flujo real de esta inversión, explicado como se lo contarías a un amigo.','↗','<p class="ra-story-text">'+esc(story?story.flujo:guide.income)+'</p><div class="ra-example ra-story-example"><div><span class="ra-kicker">CON NÚMEROS, PARA VERLO</span><p>'+esc(story?story.ejemplo:guide.example)+'</p><small>Ejemplo ilustrativo con cifras redondas: no es una promesa ni una oferta vigente.</small></div><span class="ra-example-icon">€</span></div><div class="ra-cta-row"><button type="button" class="ra-primary-action" onclick="simulateInvestment('+safeName+')">↗ Simularlo con mi dinero</button><button type="button" class="asset-print-btn" onclick="showView(\'compare\')">⇄ Compararlo con otros</button></div>')+
+ section('ra-flow','02','¿De dónde sale el dinero?','El flujo real de esta inversión, explicado como se lo contarías a un amigo.','↗','<p class="ra-story-text">'+esc(story?story.flujo:guide.income)+'</p><div class="ra-example ra-story-example"><div><span class="ra-kicker">CON NÚMEROS, PARA VERLO</span><p>'+esc(story?story.ejemplo:guide.example)+'</p>'+exampleViz+'<small>Ejemplo ilustrativo con cifras redondas: no es una promesa ni una oferta vigente.</small></div><span class="ra-example-icon">€</span></div><div class="ra-cta-row"><button type="button" class="ra-primary-action" onclick="simulateInvestment('+safeName+')">↗ Simularlo con mi dinero</button><button type="button" class="asset-print-btn" onclick="showView(\'compare\')">⇄ Compararlo con otros</button></div>')+
  section('ra-costs','03','Lo que cuesta de verdad','Costes e impuesto concreto en España: lo que se queda por el camino.','€','<div class="ra-cost-grid ra-story-costs"><article><span>COSTES DE ENTRAR, MANTENER Y SALIR</span><p>'+esc(story?story.coste:guide.costs)+'</p></article><article><span>IMPUESTO EN ESPAÑA</span><p>'+esc(story?story.impuesto:guide.tax)+'</p></article></div><div class="ra-info-panel"><span>ⓘ</span><p>Orientación general para un particular residente en España. Tu caso (titularidad, comunidad autónoma, otros ingresos) puede cambiar el resultado: contrástalo antes de una operación importante.</p></div>')+
  section('ra-fit','04','¿Es para ti?','Sin venderte nada: encaja con unos perfiles y choca con otros.','◎','<div class="ra-pros-cons"><article class="ra-pros"><div><span>✓</span><h3>Te puede encajar si…</h3></div><p class="ra-story-text">'+esc(story?story.encaja:guide.fit)+'</p></article><article class="ra-cons"><div><span>!</span><h3>Mejor míralo de lejos si…</h3></div><p class="ra-story-text">'+esc(story?story.no:'Necesitas el dinero a corto plazo o no entiendes cómo se gana y se pierde con este activo.')+'</p></article></div>')+
  section('ra-errors','05','Errores que salen caros','Los tropiezos más típicos con '+esc(i.name)+', para no pagarlos tú.','⚠','<div class="ra-check-grid">'+(story?story.errores:guide.risks).map((x,j)=>'<article><span>'+String(j+1).padStart(2,'0')+'</span><p>'+esc(x)+'</p></article>').join('')+'</div><details class="ra-checks-details"><summary>Antes de poner un euro: lista de comprobación</summary><ul>'+guide.checks.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>')+
  '<section class="ra-remember"><span>LA FRASE QUE DEBES RECORDAR</span><p>«'+esc(story?story.recuerda:'Entiende de dónde sale el dinero antes de poner el tuyo.')+'»</p><div class="ra-cta-row"><button type="button" class="ra-primary-action" onclick="simulateInvestment('+safeName+')">↗ Simular esta inversión</button><button type="button" class="asset-print-btn" onclick="invShareAsset()">↗ Compartir esta ficha</button><button type="button" class="asset-print-btn" onclick="invPrintAssetA4()">⎙ Imprimir / PDF A4</button></div></section>'+
  '<nav class="ra-actions" aria-label="Acciones de la ficha"><button type="button" class="ra-primary-action" onclick="simulateInvestment('+safeName+')">↗ Simular esta inversión</button><button type="button" class="detail-favorite '+(fav?'is-favorite':'')+'" onclick="toggleFavorite('+safeName+',true)">'+(fav?'♥ Guardada en favoritos':'♡ Añadir a favoritos')+'</button><button type="button" class="asset-rate-btn" data-open-community-review data-review-asset="'+esc(i.name)+'">★ Valorar esta inversión</button><button type="button" class="asset-print-btn" onclick="invPrintAssetA4()">⎙ Imprimir / PDF A4</button><button type="button" class="asset-print-btn" onclick="invShareAsset()">↗ Compartir ficha</button><button type="button" class="asset-print-btn" onclick="showView(\'compare\')">⇄ Comparar</button></nav>'+
+ relatedHtml+
  '<footer class="ra-disclaimer"><span>ⓘ</span><p>Contenido educativo y orientativo. Las rentabilidades, puntuaciones y estimaciones del catálogo no son garantías ni ofertas vigentes. Comprueba las condiciones, fuentes y normativa aplicables al producto concreto. Esta ficha no constituye asesoramiento financiero ni fiscal personalizado.</p></footer>'+
  '<nav class="ra-next-nav" aria-label="Navegar entre activos"><button type="button" class="ra-prev-asset" onclick="openDetail('+JSON.stringify(previous.name).replace(/"/g,'&quot;')+')"><span>← Activo anterior</span><b>'+esc(previous.name)+'</b></button><button type="button" class="ra-next-asset" onclick="openDetail('+JSON.stringify(next.name).replace(/"/g,'&quot;')+')"><span>Siguiente activo →</span><b>'+esc(next.name)+'</b></button></nav>'+
  '</article></section>';
@@ -2732,8 +2821,8 @@ function printRemuneratedAccountSheet(){
  if(!win){invNotice('El navegador ha bloqueado la nueva pestaña. Permite las ventanas emergentes para Inversora.');return}
  const sheet=source.cloneNode(true);
  sheet.querySelector('.ra-topbar')?.remove();sheet.querySelector('.ra-nav')?.remove();sheet.querySelector('.ra-actions')?.remove();
- const css='@page{size:A4;margin:14mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}body{margin:0;background:#fff;color:#172b4d;font:10pt/1.5 Arial,sans-serif}.ra-detail{padding:0!important;border:0!important;box-shadow:none!important}.ra-hero{display:grid;grid-template-columns:1fr 260px;gap:18px;padding:22px;border-radius:14px;background:#172b4d!important;color:#fff!important}.ra-hero h1,.ra-hero p,.ra-hero span,.ra-rate-card,.ra-rating-label,.ra-rating-caption{color:inherit!important}.ra-rate-card{padding:12px;border:1px solid #ffffff44;border-radius:12px}.ra-rate-card>strong{font-size:24pt}.ra-rating-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ra-rating-item{padding:8px;border:1px solid #ffffff44;border-radius:8px}.ra-stars{color:#d99b00!important}.ra-nav,.ra-actions,.ra-topbar{display:none!important}.ra-overview,.ra-section{margin-top:14px;padding:15px;border:1px solid #d9e2ef;border-left:3px solid #155eef;border-radius:10px;break-inside:avoid}.ra-section-head{display:flex;gap:8px;align-items:center;border-bottom:1px solid #e5eaf2;padding-bottom:8px}.ra-section-number{font-weight:bold;color:#155eef}.ra-section-icon{display:none}.ra-section h2,.ra-overview h2{font-size:15pt;margin:0}.ra-metrics,.ra-steps,.ra-check-grid,.ra-pros-cons,.ra-cost-grid,.ra-risk-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ra-metric,.ra-steps article,.ra-check-grid article,.ra-pros-cons article,.ra-cost-grid article,.ra-risk-grid article{padding:9px;border:1px solid #e5eaf2;border-radius:8px}.ra-disclaimer{margin-top:12px;font-size:8pt;color:#667085}button{display:none!important}';
- win.document.open();win.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Ficha de inversión · Inversora</title><style>'+css+'</style></head><body>'+sheet.outerHTML+'</body></html>');win.document.close();
+ const css='@page{size:A4;margin:14mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}body{margin:0;background:#fff;color:#10294e;font:10pt/1.5 Arial,sans-serif}.ra-detail{padding:0!important;border:0!important;box-shadow:none!important}.ra-hero{display:grid;grid-template-columns:1fr 260px;gap:18px;padding:22px;border-radius:14px;background:#10294e!important;color:#fff!important}.ra-hero h1,.ra-hero p,.ra-hero span,.ra-rate-card,.ra-rating-label,.ra-rating-caption{color:inherit!important}.ra-rate-card{padding:12px;border:1px solid #ffffff44;border-radius:12px}.ra-rate-card>strong{font-size:24pt}.ra-rating-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ra-rating-item{padding:8px;border:1px solid #ffffff44;border-radius:8px}.ra-stars{color:#d99b00!important}.ra-nav,.ra-actions,.ra-topbar{display:none!important}.ra-overview,.ra-section{margin-top:14px;padding:15px;border:1px solid #d9e2ef;border-left:3px solid #155eef;border-radius:10px;break-inside:avoid}.ra-section-head{display:flex;gap:8px;align-items:center;border-bottom:1px solid #e5eaf2;padding-bottom:8px}.ra-section-number{font-weight:bold;color:#155eef}.ra-section-icon{display:none}.ra-section h2,.ra-overview h2{font-size:15pt;margin:0}.ra-metrics,.ra-steps,.ra-check-grid,.ra-pros-cons,.ra-cost-grid,.ra-risk-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ra-metric,.ra-steps article,.ra-check-grid article,.ra-pros-cons article,.ra-cost-grid article,.ra-risk-grid article{padding:9px;border:1px solid #e5eaf2;border-radius:8px}.ra-disclaimer{margin-top:12px;font-size:8pt;color:#667085}button{display:none!important}.brand-mark{display:inline-grid;place-items:center;width:38px;height:38px}.brand-mark svg{display:block;width:38px;height:38px;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}';
+ win.document.open();win.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Ficha de inversión · Inversora</title><style>'+css+'</style></head><body><header style="display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #155eef;padding-bottom:8px;margin-bottom:12px"><div style="display:flex;align-items:center;gap:9px;font-size:22pt;font-weight:900;letter-spacing:-1px;color:#10294e"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 512 512" role="img" aria-hidden="true" focusable="false"><defs><linearGradient id="invLogoGrad" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#155eef"/><stop offset="1" stop-color="#528bff"/></linearGradient></defs><rect width="512" height="512" rx="144" fill="url(#invLogoGrad)"/><path d="M144 344 344 144M192 144h152v152" fill="none" stroke="#fff" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Invers<span style="color:#155eef">ora</span></span></div><small style="color:#155eef;font-weight:800;letter-spacing:.08em;text-align:right">ENTIENDE TUS INVERSIONES<br>FICHA DE INVERSIÓN</small></header>'+sheet.outerHTML+'</body></html>');win.document.close();
  const doPrint=()=>{try{win.focus();win.print()}catch(err){console.error('Print remunerated account:',err)}};
  if(win.document.readyState==='complete')setTimeout(doPrint,400);else win.addEventListener('load',()=>setTimeout(doPrint,400),{once:true});
 }
@@ -2900,7 +2989,7 @@ function openInvestmentReport(){
  .asset-print-sheet,.asset-print-sheet *{visibility:visible!important}
  .asset-print-sheet{display:block!important;position:absolute!important;left:0!important;top:0!important;width:100%!important;height:278mm!important;max-height:278mm!important;overflow:hidden!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important;background:#fff!important;font:8.4pt/1.32 Arial,Helvetica,sans-serif!important;color:#101828!important}
  .asset-print-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 0 7px;border-bottom:2px solid #155eef}
- .asset-print-brand{font-size:20pt;font-weight:900;letter-spacing:-1px;color:#101828}.asset-print-brand span{color:#155eef}
+ .asset-print-brand{display:flex;align-items:center;gap:9px;font-size:20pt;font-weight:900;letter-spacing:-1px;color:#10294e}.asset-print-brand .brand-mark,.asset-print-brand .brand-mark svg{width:38px;height:38px;flex-basis:38px}.asset-print-brand span{color:#155eef}
  .asset-print-head>span{font-size:7pt;font-weight:800;letter-spacing:.08em;color:#155eef;text-align:right}
  .asset-print-sheet h1{font-size:19pt;line-height:1.05;letter-spacing:-.5px;margin:10px 0 4px}
  .asset-print-lead{font-size:8.3pt;color:#475467;margin:0 0 9px}
