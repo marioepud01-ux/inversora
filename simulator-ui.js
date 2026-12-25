@@ -595,7 +595,7 @@ function setCompareOptions(){
  $('netCompare1').value=first;$('netCompare2').value=second;
 }
 function shareLink(){
- const state={asset:$('netAsset').value,capital:$('netCapital').value,monthly:$('netMonthly').value,years:$('netYears').value,scenario:selectedScenario,entryFixed:$('netEntryFee').value,annualFixed:$('netAnnualFee').value,exitFixed:$('netExitFee').value,inflation:$('netInflation').value,vacancy:$('netVacancy').value,manual:$('netManualRate').value,taxSettings:Object.fromEntries(['netTaxSubject','netIncomeTaxEnabled','netIncomeTaxBase','netIncomeTaxRate','netIbiEnabled','netIbiAnnual','netAcquisitionTaxEnabled','netAcquisitionTaxType','netAcquisitionTaxRate','netAjdEnabled','netAjdRate','netMunicipalEnabled','netMunicipalExitTax','netOtherTaxEnabled','netOtherTaxName','netOtherEntryTax','netOtherAnnualTax'].map(id=>{const el=$(id);return [id,el.type==='checkbox'?el.checked:el.value]}))};
+ const state={adaptive:(window.invAdaptiveState?window.invAdaptiveState():null),asset:$('netAsset').value,capital:$('netCapital').value,monthly:$('netMonthly').value,years:$('netYears').value,scenario:selectedScenario,entryFixed:$('netEntryFee').value,annualFixed:$('netAnnualFee').value,exitFixed:$('netExitFee').value,inflation:$('netInflation').value,vacancy:$('netVacancy').value,manual:$('netManualRate').value,taxSettings:Object.fromEntries(['netTaxSubject','netIncomeTaxEnabled','netIncomeTaxBase','netIncomeTaxRate','netIbiEnabled','netIbiAnnual','netAcquisitionTaxEnabled','netAcquisitionTaxType','netAcquisitionTaxRate','netAjdEnabled','netAjdRate','netMunicipalEnabled','netMunicipalExitTax','netOtherTaxEnabled','netOtherTaxName','netOtherEntryTax','netOtherAnnualTax'].map(id=>{const el=$(id);return [id,el.type==='checkbox'?el.checked:el.value]}))};
  const url=location.href.split('#')[0]+'#net-sim='+encodeURIComponent(JSON.stringify(state));
  if(navigator.share){navigator.share({title:'Mi simulación en Inversora',url}).catch(()=>{});}
  else if(navigator.clipboard?.writeText){navigator.clipboard.writeText(url).then(()=>toast('Enlace copiado. Reproduce los mismos supuestos.')).catch(()=>prompt('Copia este enlace',url));}
@@ -614,7 +614,7 @@ function loadShared(){
   loadAssetDefaults(findAsset($('netAsset').value));
   if(s.asset==='__manual__')$('netAsset').value='__manual__';
   if(s.taxSettings)Object.entries(s.taxSettings).forEach(([id,value])=>{const el=$(id);if(el){if(el.type==='checkbox')el.checked=!!value;else el.value=value;}});
-  updateTaxControls();runNetSimulation();
+  updateTaxControls();runNetSimulation();if(s.adaptive&&window.invRestoreAdaptive)window.invRestoreAdaptive(s.adaptive);
  }catch(e){console.warn('No se pudo leer el enlace de simulación',e);}
 }
 function saveLocal(){
@@ -862,7 +862,7 @@ function init(){
  $('netIncomeTaxBase').addEventListener('change',()=>{updateTaxControls();runNetSimulation();});
  ['netWhatInflation','netWhatRate','netWhatMonthly'].forEach(id=>$(id).addEventListener('input',()=>runWhatIf(currentResult)));
  [1,2,3,4].forEach(n=>$('netCompare'+n).addEventListener('change',renderComparison));
- $('netSave').addEventListener('click',saveLocal);$('netShare').addEventListener('click',shareLink);$('netSummaryTable').addEventListener('click',openNetSummary);$('netPrintSimulation').addEventListener('click',openSimulationPrint);
+ $('netSave').addEventListener('click',saveLocal);$('netShare').addEventListener('click',shareLink);$('netSummaryTable').addEventListener('click',openNetSummary);$('netPrintSimulation').addEventListener('click',()=>{if(window.invPrintSimulationA4)window.invPrintSimulationA4();else openSimulationPrint();});
  $('netShareCommunity').addEventListener('click',()=>{if(typeof shareSimulationToCommunity==='function')shareSimulationToCommunity();});
  $('netCompareLaunch').addEventListener('click',simulateComparedAssets);
  const originalShow=window.showView;
@@ -871,8 +871,8 @@ function init(){
  if(!invUser){showView('account');return alert('Inicia sesión para compartir una simulación.');}
  if(!window.invSimulationState)return;
  const body=prompt('Añade un comentario a tu simulación:','Comparto este escenario para conocer otros puntos de vista.');if(body===null)return;
- const snapshot={type:'net_real_simulation',...window.invSimulationState,assumptions:window.invSimulationState.assumptions,costs:window.invSimulationState.costs,taxes:window.invSimulationState.taxes};
- const {error}=await invDb.from('community_posts').insert({user_id:invUser.id,topic:'Simulación de dinero neto real',body:body.trim()||'Comparto mi simulación de inversión.',list_snapshot:snapshot});
+ const adaptive=window.invAdaptiveSnapshot||null;const link=adaptive?.link||'';const snapshot={type:'net_real_simulation',...window.invSimulationState,assumptions:window.invSimulationState.assumptions,costs:window.invSimulationState.costs,taxes:window.invSimulationState.taxes,adaptive,simulationLink:link};
+ const {error}=await invDb.from('community_posts').insert({user_id:invUser.id,topic:'Simulación de dinero neto real',body:(body.trim()||'Comparto mi simulación de inversión.')+(link?'\n\nAbre mi simulación con los mismos supuestos: '+link:''),list_snapshot:snapshot});
  if(error)return alert('No se ha podido compartir la simulación: '+error.message);
  await renderCommunity();showView('community');if(typeof invNotice==='function')invNotice('Tu simulación se ha compartido en Comunidad.');
 };
@@ -914,4 +914,305 @@ window.simulateComparedAssets=simulateComparedAssets;
 window.renderNetSimulation=runNetSimulation;
 document.addEventListener('DOMContentLoaded',init);
 if(document.readyState!=='loading')init();
+})();
+/* ===== Inversora: simulador adaptativo por tipo de inversión + A4 + compartir =====
+   Panel específico según la jerarquía de Inversora (categoría/subtipo/ficha):
+   financiero, alquiler de vivienda, alquiler no vivienda (garaje/local…),
+   negocio, inmueble sin alquiler y alternativo/coleccionable. */
+(function(){
+'use strict';
+const BRACKETS=[[6000,19],[50000,21],[200000,23],[300000,27],[Infinity,30]];
+const n=v=>{const x=parseFloat(String(v??'').replace(/\./g,'').replace(',','.'));return Number.isFinite(x)?x:0};
+const eur=v=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(v||0);
+const pct=(v,d=1)=>(v||0).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d})+' %';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function savingsTax(gain){let tax=0,prev=0;for(const[up,rate]of BRACKETS){if(gain<=prev)break;tax+=(Math.min(gain,up)-prev)*rate/100;prev=up}return Math.max(0,tax)}
+function modeFor(asset){
+  if(!asset)return'financial';
+  const name=(asset.name||'').toLowerCase(),cat=asset.cat||'',sub=asset.catalogSubtype||asset.sub||'';
+  if(cat==='Inmobiliario'){
+    if(/socimi|reit|fondo|etf|crowd|préstamo|participación/.test(name))return'financial';
+    if(/suelo|terreno|finca|nuda/.test(name))return'property';
+    if(/vivienda|habitaci/.test(name))return'rental-home';
+    return'rental-other';
+  }
+  if(cat==='Empresas y negocios'){
+    if(/startup|capital|participaciones|empresas privadas|sociedades/.test(name))return'business';
+    return'business';
+  }
+  if(cat==='Alternativos'&&!/cripto|bitcoin|ethereum|stablecoin|staking|préstamo|crowdlending|factoring/.test(name))return'alternative';
+  return'financial';
+}
+const MODE_LABEL={'financial':'Inversión financiera','rental-home':'Inmueble en alquiler · vivienda','rental-other':'Inmueble en alquiler · no vivienda','business':'Negocio / actividad','property':'Inmueble sin alquiler','alternative':'Activo alternativo'};
+function defaultsFor(asset,mode){
+  const name=(asset?.name||'').toLowerCase();
+  const years=Math.max(1,n(document.getElementById('netYears')?.value)||10);
+  if(mode==='rental-home')return{price:180000,purchaseCosts:10,mortgagePct:70,mortgageRate:3.2,mortgageYears:25,rent:850,vacancyMonths:1,expenses:2400,rentGrowth:2,appreciation:2.5,marginal:30,reduction:50,saleCosts:3,years};
+  if(mode==='rental-other'){
+    if(/garaje/.test(name))return{price:18000,purchaseCosts:10,mortgagePct:0,mortgageRate:3.2,mortgageYears:15,rent:90,vacancyMonths:1,expenses:300,rentGrowth:2,appreciation:2,marginal:30,reduction:0,saleCosts:3,years};
+    if(/trastero/.test(name))return{price:12000,purchaseCosts:10,mortgagePct:0,mortgageRate:3.2,mortgageYears:15,rent:70,vacancyMonths:1,expenses:240,rentGrowth:2,appreciation:2,marginal:30,reduction:0,saleCosts:3,years};
+    return{price:150000,purchaseCosts:10,mortgagePct:60,mortgageRate:3.5,mortgageYears:20,rent:900,vacancyMonths:1.5,expenses:3000,rentGrowth:2,appreciation:2,marginal:30,reduction:0,saleCosts:3,years};
+  }
+  if(mode==='business'){
+    if(/hosteler|bar|restaurante/.test(name))return{initial:80000,revenue:12000,costs:10500,growth:3,taxRate:25,exitMultiple:3,years:Math.min(years,10)};
+    if(/franquicia/.test(name))return{initial:60000,revenue:9000,costs:7800,growth:3,taxRate:25,exitMultiple:3,years:Math.min(years,10)};
+    if(/digital|web|tienda|software|aplicaci|plataforma|contenido/.test(name))return{initial:15000,revenue:2500,costs:1800,growth:8,taxRate:25,exitMultiple:4,years:Math.min(years,10)};
+    return{initial:50000,revenue:8000,costs:6800,growth:3,taxRate:25,exitMultiple:3,years:Math.min(years,10)};
+  }
+  if(mode==='property')return{price:60000,purchaseCosts:10,expenses:600,appreciation:2.5,saleCosts:3,years};
+  if(mode==='alternative')return{price:10000,annualCosts:100,appreciation:3,saleCosts:5,years};
+  const manual=n(document.getElementById('netManualRate')?.value)||5;
+  return{initial:n(document.getElementById('netCapital')?.value)||10000,monthly:n(document.getElementById('netMonthly')?.value),grossReturn:manual,annualCost:0.3,entryCost:0,exitCost:0,years};
+}
+const FIELDS={
+ 'financial':[['initial','Dinero inicial','€'],['monthly','Aportación mensual','€/mes'],['grossReturn','Rentabilidad bruta anual esperada','%'],['annualCost','Coste anual del producto','%'],['entryCost','Coste de entrada','%'],['exitCost','Coste de salida','%'],['years','Plazo','años']],
+ 'rental-home':[['price','Precio de compra','€'],['purchaseCosts','Gastos e impuestos de compra (ITP/IVA, notaría…)','%'],['mortgagePct','Hipoteca sobre el precio','%'],['mortgageRate','Tipo de interés hipoteca','%'],['mortgageYears','Plazo hipoteca','años'],['rent','Alquiler mensual','€/mes'],['vacancyMonths','Meses vacío al año','meses'],['expenses','Gastos anuales (IBI, comunidad, seguro, reparaciones)','€/año'],['rentGrowth','Subida anual del alquiler','%'],['appreciation','Revalorización anual del inmueble','%'],['marginal','Tu tipo marginal IRPF','%'],['reduction','Reducción alquiler vivienda','%'],['saleCosts','Costes de venta','%'],['years','Años que lo mantienes','años']],
+ 'rental-other':[['price','Precio de compra','€'],['purchaseCosts','Gastos e impuestos de compra','%'],['mortgagePct','Hipoteca sobre el precio','%'],['mortgageRate','Tipo de interés hipoteca','%'],['mortgageYears','Plazo hipoteca','años'],['rent','Alquiler mensual','€/mes'],['vacancyMonths','Meses vacío al año','meses'],['expenses','Gastos anuales (IBI, comunidad, seguro…)','€/año'],['rentGrowth','Subida anual del alquiler','%'],['appreciation','Revalorización anual','%'],['marginal','Tu tipo marginal IRPF','%'],['reduction','Reducción alquiler (0 en garaje/local)','%'],['saleCosts','Costes de venta','%'],['years','Años que lo mantienes','años']],
+ 'business':[['initial','Inversión inicial (local, obra, licencias, stock…)','€'],['revenue','Ingresos mensuales','€/mes'],['costs','Gastos mensuales (alquiler, personal, producto…)','€/mes'],['growth','Crecimiento anual del beneficio','%'],['taxRate','Impuesto sobre beneficio (IRPF actividad o IS)','%'],['exitMultiple','Valor de salida (veces beneficio anual neto)','×'],['years','Años de simulación','años']],
+ 'property':[['price','Precio de compra','€'],['purchaseCosts','Gastos e impuestos de compra','%'],['expenses','Gastos anuales (IBI, mantenimiento)','€/año'],['appreciation','Revalorización anual','%'],['saleCosts','Costes de venta','%'],['years','Años que lo mantienes','años']],
+ 'alternative':[['price','Precio de compra','€'],['annualCosts','Costes anuales (custodia, seguro, plataforma)','€/año'],['appreciation','Revalorización anual esperada','%'],['saleCosts','Costes/comisión de venta','%'],['years','Años que lo mantienes','años']]
+};
+function calcFinancial(p){
+  const months=Math.round(p.years*12),netRate=(p.grossReturn-p.annualCost)/100;
+  let bal=p.initial*(1-p.entryCost/100),contributed=p.initial;const series=[{year:0,value:bal}];
+  for(let m=1;m<=months;m++){bal=bal*Math.pow(1+netRate,1/12)+p.monthly;contributed+=p.monthly;if(m%12===0)series.push({year:m/12,value:bal})}
+  const gross=bal,afterExit=gross*(1-p.exitCost/100),gain=Math.max(0,afterExit-contributed),tax=savingsTax(gain);
+  const final=afterExit-tax,costs=p.initial*p.entryCost/100+gross*p.exitCost/100;
+  return{contributed,final,profit:final-contributed,taxes:tax,costs,series,annualCashflow:null,
+    taxNote:'IRPF base del ahorro (19–30 %) sobre la ganancia al vender/reembolsar, como indica la ficha. En fondos, el traspaso entre fondos puede diferir el impuesto.',
+    metrics:[['Aportado',eur(contributed)],['Valor final neto',eur(final)],['Ganancia neta',eur(final-contributed)],['Impuestos estimados',eur(tax)],['Rentabilidad neta total',pct(contributed?(final/contributed-1)*100:0)],['Costes entrada/salida',eur(costs)]]};
+}
+function calcRental(p,mode){
+  const years=Math.max(1,Math.round(p.years)),purchase=p.price*p.purchaseCosts/100,loan=p.price*p.mortgagePct/100;
+  const initial=p.price+purchase-loan,r=p.mortgageRate/100/12,nper=Math.max(1,Math.round(p.mortgageYears*12));
+  const pay=loan>0?(r>0?loan*r/(1-Math.pow(1+r,-nper)):loan/nper):0;
+  let balance=loan,cumCash=0,taxes=0,series=[{year:0,value:initial}],firstCash=null,amortAccum=0;
+  for(let y=1;y<=years;y++){
+    const rent=p.rent*Math.pow(1+p.rentGrowth/100,y-1)*(12-Math.min(12,p.vacancyMonths));
+    const expenses=p.expenses*Math.pow(1.02,y-1);
+    let interest=0,principal=0;
+    for(let m=0;m<12&&balance>0;m++){const i=balance*r;interest+=i;const pr=Math.min(balance,pay-i);principal+=pr;balance-=pr}
+    const amort=p.price*0.7*0.03;amortAccum+=amort;
+    const taxable=Math.max(0,rent-expenses-interest-amort)*(1-p.reduction/100);
+    const tax=taxable*p.marginal/100;taxes+=tax;
+    const cash=rent-expenses-pay*12-tax;cumCash+=cash;if(firstCash===null)firstCash=cash;
+    const value=p.price*Math.pow(1+p.appreciation/100,y);
+    series.push({year:y,value:cumCash+value-balance});
+  }
+  const sale=p.price*Math.pow(1+p.appreciation/100,years),saleCosts=sale*p.saleCosts/100;
+  const basis=p.price+purchase-amortAccum,gain=Math.max(0,sale-saleCosts-basis),saleTax=savingsTax(gain);taxes+=saleTax;
+  const equity=sale-saleCosts-balance-saleTax,final=cumCash+equity,profit=final-initial;
+  const grossYield=p.price?p.rent*12/p.price*100:0,netYield=initial?firstCash/initial*100:0;
+  return{contributed:initial,final,profit,taxes,costs:purchase+saleCosts,series,annualCashflow:firstCash,
+    taxNote:mode==='rental-home'
+      ?'Alquiler de vivienda: rendimiento del capital inmobiliario en IRPF (base general a tu tipo marginal) con reducción del '+p.reduction+' % si es vivienda habitual del inquilino; gastos, intereses y amortización (estimada 3 % sobre el 70 % del precio) deducibles. Al vender, ganancia en base del ahorro (19–30 %). Coincide con la fiscalidad de la ficha.'
+      :'Alquiler no vivienda (garaje, local, trastero): rendimiento del capital inmobiliario en IRPF a tu tipo marginal, sin la reducción de vivienda; si alquilas un local a un negocio puede llevar IVA y retención. Gastos e intereses deducibles. Al vender, ganancia en base del ahorro (19–30 %). Coincide con la fiscalidad de la ficha.',
+    metrics:[['Dinero inicial que pones',eur(initial)],['Flujo neto año 1',eur(firstCash)+' /año'],['Rentabilidad bruta alquiler',pct(grossYield)],['Rentabilidad neta s/ tu dinero',pct(netYield)],['Valor final (flujos + venta)',eur(final)],['Beneficio total',eur(profit)],['Impuestos estimados',eur(taxes)],['Hipoteca pendiente al vender',eur(balance)]]};
+}
+function calcBusiness(p){
+  const years=Math.max(1,Math.round(p.years));let cum=0,taxes=0,series=[{year:0,value:p.initial}],firstNet=null,lastNet=0;
+  for(let y=1;y<=years;y++){
+    const profit=(p.revenue-p.costs)*12*Math.pow(1+p.growth/100,y-1);
+    const tax=Math.max(0,profit)*p.taxRate/100;taxes+=tax;lastNet=profit-tax;cum+=lastNet;
+    if(firstNet===null)firstNet=lastNet;series.push({year:y,value:cum});
+  }
+  const exit=Math.max(0,lastNet)*p.exitMultiple,final=cum+exit,profit=final-p.initial;
+  const payback=firstNet>0?p.initial/firstNet:null;
+  return{contributed:p.initial,final,profit,taxes,costs:0,series,annualCashflow:firstNet,
+    taxNote:'Beneficio de actividad económica: IRPF (estimación directa, a tu tipo marginal) si eres autónomo, o Impuesto sobre Sociedades si es sociedad. El tipo aplicado es editable y coincide con la fiscalidad de la ficha. No incluye IVA (se repercute/soporta) ni tu sueldo como dueño: inclúyelo en gastos si te lo pagas.',
+    metrics:[['Inversión inicial',eur(p.initial)],['Beneficio neto año 1',eur(firstNet)+' /año'],['Margen neto s/ ingresos',pct(p.revenue?firstNet/(p.revenue*12)*100:0)],['Recuperas la inversión en',payback?payback.toLocaleString('es-ES',{maximumFractionDigits:1})+' años':'—'],['Valor final (beneficios + salida)',eur(final)],['Beneficio total',eur(profit)],['Impuestos estimados',eur(taxes)]]};
+}
+function calcProperty(p,mode){
+  const years=Math.max(1,Math.round(p.years)),purchase=p.price*p.purchaseCosts/100,initial=p.price+purchase;
+  const annual=mode==='alternative'?p.annualCosts:p.expenses;
+  const sale=p.price*Math.pow(1+p.appreciation/100,years),saleCosts=sale*p.saleCosts/100;
+  const gain=Math.max(0,sale-saleCosts-initial),tax=savingsTax(gain);
+  const final=sale-saleCosts-tax-annual*years,series=[];
+  for(let y=0;y<=years;y++)series.push({year:y,value:p.price*Math.pow(1+p.appreciation/100,y)-annual*y});
+  return{contributed:initial,final,profit:final-initial,taxes:tax,costs:purchase+saleCosts+annual*years,series,annualCashflow:-annual,
+    taxNote:'Sin ingresos periódicos: al vender, la ganancia tributa en IRPF base del ahorro (19–30 %), como indica la ficha. En inmuebles puede sumarse la plusvalía municipal según el caso.',
+    metrics:[['Dinero inicial',eur(initial)],['Valor de venta estimado',eur(sale)],['Valor final neto',eur(final)],['Beneficio total',eur(final-initial)],['Impuestos estimados',eur(tax)],['Costes totales',eur(purchase+saleCosts+annual*years)]]};
+}
+function calculate(mode,p){
+  if(mode==='financial')return calcFinancial(p);
+  if(mode==='rental-home'||mode==='rental-other')return calcRental(p,mode);
+  if(mode==='business')return calcBusiness(p);
+  return calcProperty(p,mode);
+}
+let state={assetName:'',mode:'financial',params:{},result:null};
+function currentAsset(){
+  const name=document.getElementById('netAsset')?.value;
+  return (typeof investments!=='undefined'?investments.find(i=>i.name===name):null)||null;
+}
+function chartSvg(series){
+  if(!series||series.length<2)return'';
+  const w=640,h=190,pad=28,vals=series.map(s=>s.value),min=Math.min(0,...vals),max=Math.max(...vals,1);
+  const x=i=>pad+i*(w-pad*2)/(series.length-1),y=v=>h-pad-(v-min)/(max-min||1)*(h-pad*2);
+  const pts=series.map((s,i)=>x(i).toFixed(1)+','+y(s.value).toFixed(1)).join(' ');
+  return '<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Evolución estimada" style="width:100%;height:auto;display:block"><line x1="'+pad+'" y1="'+y(0)+'" x2="'+(w-pad)+'" y2="'+y(0)+'" stroke="#d0d9e8"/><polyline fill="none" stroke="#155eef" stroke-width="3" stroke-linejoin="round" points="'+pts+'"/><circle cx="'+x(series.length-1)+'" cy="'+y(vals[vals.length-1])+'" r="5" fill="#155eef"/><text x="'+pad+'" y="16" font-size="12" fill="#667085">Evolución estimada del valor acumulado</text><text x="'+(w-pad)+'" y="16" font-size="12" font-weight="700" fill="#10294e" text-anchor="end">'+eur(vals[vals.length-1])+'</text></svg>';
+}
+function shareUrl(){
+  const payload={asset:state.assetName,mode:state.mode,params:state.params};
+  return location.href.split('#')[0]+'#/simulador?inv-sim='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(payload)))));
+}
+function render(){
+  const box=document.getElementById('invAdaptive');if(!box)return;
+  const asset=currentAsset(),mode=modeFor(asset);
+  if(state.assetName!==(asset?.name||'')||state.mode!==mode){
+    state={assetName:asset?.name||'',mode,params:defaultsFor(asset,mode),result:null};
+  }
+  const fields=FIELDS[mode].map(([k,label,unit])=>
+    '<label class="inv-ad-field"><span>'+label+'</span><span class="inv-ad-input"><input type="number" step="any" inputmode="decimal" data-ad="'+k+'" value="'+state.params[k]+'"><em>'+unit+'</em></span></label>').join('');
+  box.innerHTML=
+   '<div class="inv-ad-head"><div><small>SIMULADOR ADAPTATIVO INVERSORA</small><h3>'+esc(asset?.name||'Rentabilidad manual')+'</h3><p>'+MODE_LABEL[mode]+' · '+(asset?esc(asset.cat||'')+(asset.catalogSubtype?' · '+esc(asset.catalogSubtype):''):'')+'</p></div><span class="inv-ad-badge">↗</span></div>'+
+   '<p class="inv-ad-intro">Los campos cambian según el tipo de inversión: no se simula igual un fondo que una vivienda, una plaza de garaje o montar un bar.</p>'+
+   '<div class="inv-ad-fields">'+fields+'</div>'+
+   '<div id="invAdaptiveResult"></div>';
+  box.querySelectorAll('[data-ad]').forEach(inp=>inp.addEventListener('input',()=>{state.params[inp.dataset.ad]=n(inp.value);updateResult()}));
+  updateResult();
+}
+function updateResult(){
+  const el=document.getElementById('invAdaptiveResult');if(!el)return;
+  const asset=currentAsset();let r;
+  try{r=calculate(state.mode,state.params)}catch(e){el.innerHTML='<p class="inv-ad-note">Revisa los valores introducidos.</p>';return}
+  state.result=r;
+  const fichaTax=asset?.tax?'<p class="inv-ad-note"><b>Fiscalidad de la ficha:</b> '+esc(String(asset.tax).slice(0,260))+'</p>':'';
+  el.innerHTML=
+   '<div class="inv-ad-metrics">'+r.metrics.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'+
+   '<div class="inv-ad-chart">'+chartSvg(r.series)+'</div>'+
+   '<p class="inv-ad-note"><b>Impuesto aplicado:</b> '+r.taxNote+'</p>'+fichaTax+
+   '<div class="inv-ad-actions"><button type="button" class="primary" id="invAdPrint">⎙ Imprimir / PDF A4</button>'+
+   '<button type="button" id="invAdCopy">Copiar enlace de esta simulación</button>'+
+   '<button type="button" id="invAdCommunity">Compartir en la comunidad</button></div>'+
+   '<p class="inv-ad-note">Simulación educativa con supuestos editables. No es una previsión ni asesoramiento financiero o fiscal.</p>';
+  document.getElementById('invAdPrint').addEventListener('click',printSimulationA4);
+  document.getElementById('invAdCopy').addEventListener('click',copyLink);
+  document.getElementById('invAdCommunity').addEventListener('click',()=>{
+    if(typeof window.shareSimulationToCommunity==='function')window.shareSimulationToCommunity();
+  });
+  window.invAdaptiveSnapshot={type:'adaptive_simulation',assetName:state.assetName,mode:state.mode,modeLabel:MODE_LABEL[state.mode],
+    params:state.params,link:shareUrl(),contributed:r.contributed,final:r.final,profit:r.profit,taxes:r.taxes,
+    annualCashflow:r.annualCashflow,metrics:r.metrics};
+}
+function copyLink(){
+  const url=shareUrl();
+  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(url).then(()=>alert('Enlace copiado: quien lo abra verá esta misma simulación.')).catch(()=>prompt('Copia este enlace',url));
+  else prompt('Copia este enlace',url);
+}
+function printWindow(title,bodyHtml){
+  const win=window.open('','_blank');
+  if(!win){alert('Permite las ventanas emergentes para imprimir.');return}
+  const css='@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{margin:0;padding:0;background:#fff;color:#101828;font:10pt/1.45 Inter,Arial,sans-serif}.sheet{width:190mm;max-width:100%;margin:0 auto}'+
+  '.brand{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #155eef;padding-bottom:8px;margin-bottom:12px}.logo{display:flex;align-items:center;gap:9px;font-size:22pt;font-weight:900;letter-spacing:-1px;color:#10294e}.logo i{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#155eef,#528bff);color:#fff;font-style:normal;font-size:20pt}.logo span{color:#155eef}.brand small{color:#155eef;font-weight:800;letter-spacing:.08em;text-align:right}'+
+  'h1{font-size:20pt;line-height:1.1;margin:6px 0 4px;color:#10294e}h2{font-size:12pt;color:#155eef;margin:14px 0 6px}.sub{color:#475467;margin:0 0 10px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.metrics>div{border:1px solid #b9d0fa;border-radius:8px;padding:8px;background:#f5f8ff;break-inside:avoid}.metrics small{display:block;color:#667085;font-size:7.5pt}.metrics b{display:block;color:#1849a9;font-size:11pt;margin-top:2px}'+
+  'table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #e4ecff;padding:5px 7px;font-size:9pt;text-align:left}td:last-child{text-align:right;font-weight:700}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.box{border:1px solid #c8d9f5;border-radius:8px;padding:9px;break-inside:avoid}.box p,.box li{font-size:8.6pt}.box ul{margin:4px 0;padding-left:15px}.note{background:#f5f8ff;border:1px solid #dbe7ff;border-radius:8px;padding:9px;font-size:8.6pt;color:#344054}footer{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #b9d0fa;margin-top:12px;padding-top:6px;font-size:7.5pt;color:#667085}footer b{color:#155eef}'+
+  '@media screen{body{background:#eef2f8}.sheet{background:#fff;width:210mm;min-height:297mm;padding:10mm;margin:16px auto;box-shadow:0 4px 24px #0002}}';
+  win.document.open();
+  win.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>'+esc(title)+' · Inversora</title><style>'+css+'</style></head><body><main class="sheet">'+bodyHtml+'</main></body></html>');
+  win.document.close();
+  const go=()=>setTimeout(()=>{try{win.focus();win.print()}catch(e){}},450);
+  if(win.document.readyState==='complete')go();else win.addEventListener('load',go,{once:true});
+}
+function brandHead(right){
+  return '<header class="brand"><div class="logo"><i>↗</i><div>Invers<span>ora</span></div></div><small>ENTIENDE TUS INVERSIONES<br>'+esc(right)+'</small></header>';
+}
+function printSimulationA4(){
+  if(!state.result)updateResult();
+  const r=state.result,asset=currentAsset(),date=new Date().toLocaleDateString('es-ES');
+  const assumptions=FIELDS[state.mode].map(([k,label,unit])=>'<tr><td>'+label+'</td><td>'+Number(state.params[k]).toLocaleString('es-ES')+' '+unit+'</td></tr>').join('');
+  printWindow('Simulación '+(asset?.name||''),
+   brandHead('SIMULACIÓN · '+date)+
+   '<h1>'+esc(asset?.name||'Simulación de inversión')+'</h1><p class="sub">'+MODE_LABEL[state.mode]+' · Simulación adaptativa de Inversora · '+date+'</p>'+
+   '<div class="metrics">'+r.metrics.slice(0,8).map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'+
+   '<h2>Evolución estimada</h2>'+chartSvg(r.series)+
+   '<div class="grid"><section class="box"><h2>Supuestos</h2><table>'+assumptions+'</table></section>'+
+   '<section class="box"><h2>Impuestos aplicados</h2><p>'+r.taxNote+'</p>'+(asset?.tax?'<p><b>Ficha:</b> '+esc(String(asset.tax).slice(0,400))+'</p>':'')+'</section></div>'+
+   '<p class="note" style="margin-top:10px">Simulación educativa con supuestos editables. No es una previsión ni asesoramiento financiero o fiscal. Abre esta misma simulación en: '+esc(shareUrl())+'</p>'+
+   '<footer><b>Inversora · Entiende tus inversiones</b><span>inversora.onrender.com</span></footer>');
+}
+window.invPrintSimulationA4=printSimulationA4;
+window.invAdaptiveState=()=>({asset:state.assetName,mode:state.mode,params:state.params,link:shareUrl()});
+window.invRestoreAdaptive=function(saved){
+  if(!saved)return;
+  if(saved.asset&&typeof window.simulateInvestment==='function')window.simulateInvestment(saved.asset);
+  setTimeout(()=>{state.assetName=saved.asset||state.assetName;state.mode=saved.mode||state.mode;
+    state.params={...defaultsFor(currentAsset(),state.mode),...(saved.params||{})};render()},350);
+};
+window.invPrintAssetA4=function(){
+  const asset=(typeof investments!=='undefined'?investments.find(i=>i.name===(typeof invActiveDetailTitle!=='undefined'?invActiveDetailTitle:'')):null)
+    ||currentAsset();
+  if(!asset){alert('Abre primero una ficha.');return}
+  const slug=typeof window.invSlug==='function'?window.invSlug(asset.name):'';
+  const url=location.href.split('#')[0]+'#/ficha/'+slug;
+  const list=a=>(a&&a.length?'<ul>'+a.slice(0,5).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<p>—</p>');
+  const risk=asset.risk!=null?(Number(asset.risk)/2).toLocaleString('es-ES',{maximumFractionDigits:1})+'/5':'—';
+  const liq=asset.liq!=null?(Number(asset.liq)/2).toLocaleString('es-ES',{maximumFractionDigits:1})+'/5':'—';
+  printWindow('Ficha '+asset.name,
+   brandHead('FICHA DE INVERSIÓN')+
+   '<h1>'+esc(asset.name)+'</h1><p class="sub">'+esc(asset.cat||'')+(asset.catalogSubtype?' · '+esc(asset.catalogSubtype):'')+' · '+esc(asset.desc||'')+'</p>'+
+   '<div class="metrics"><div><small>Rentabilidad orientativa</small><b>'+esc(asset.ret||'—')+'</b></div>'+
+   '<div><small>Riesgo</small><b>'+risk+' '+(asset.riskBand?'· '+esc(asset.riskBand):'')+'</b></div>'+
+   '<div><small>Liquidez</small><b>'+liq+'</b></div>'+
+   '<div><small>Capital orientativo</small><b>'+esc(String(asset.capital||'Variable').slice(0,42))+'</b></div></div>'+
+   '<div class="grid" style="margin-top:8px">'+
+   '<section class="box"><h2>Qué es y cómo gana</h2><p>'+esc(asset.how||asset.desc||'—')+'</p><p><b>Ingresos:</b> '+esc(asset.income||'Dependen del activo')+'</p><p><b>Perfil:</b> '+esc(asset.profile||'—')+'</p></section>'+
+   '<section class="box"><h2>Costes</h2><p><b>Entrada:</b> '+esc(asset.entrycosts||'Según producto')+'</p><p><b>Recurrentes:</b> '+esc(asset.costs||'Según producto')+'</p><p><b>Otros:</b> '+esc(asset.costsextra||'—')+'</p></section>'+
+   '<section class="box"><h2>Fiscalidad en España</h2><p>'+esc(asset.tax||'—')+'</p><p>'+esc(String(asset.taxdetail||'').slice(0,520))+'</p></section>'+
+   '<section class="box"><h2>Antes de invertir</h2><ul><li>Comprueba costes totales y condiciones del producto concreto.</li><li>Valora riesgo, liquidez y plazo frente a tu objetivo.</li><li>Revisa la fiscalidad aplicable a tu caso.</li><li>Diversifica y no inviertas dinero que puedas necesitar pronto.</li></ul></section>'+
+   '<section class="box"><h2>Ventajas</h2>'+list(asset.pros)+'</section>'+
+   '<section class="box"><h2>Inconvenientes</h2>'+list(asset.cons)+'</section></div>'+
+   '<p class="note" style="margin-top:10px">Contenido educativo y orientativo, no asesoramiento financiero ni fiscal. Simula esta inversión con tus números en Inversora: '+esc(url)+'</p>'+
+   '<footer><b>Inversora · Entiende tus inversiones</b><span>'+esc(url)+'</span></footer>');
+};
+window.invShareAsset=function(){
+  const asset=(typeof investments!=='undefined'?investments.find(i=>i.name===(typeof invActiveDetailTitle!=='undefined'?invActiveDetailTitle:'')):null);
+  const url=location.href.split('#')[0]+'#/ficha/'+(asset&&typeof window.invSlug==='function'?window.invSlug(asset.name):'');
+  const data={title:(asset?.name||'Inversión')+' · Inversora',text:'Mira esta ficha en Inversora: '+(asset?.name||''),url};
+  if(navigator.share)navigator.share(data).catch(()=>{});
+  else if(navigator.clipboard?.writeText)navigator.clipboard.writeText(url).then(()=>alert('Enlace de la ficha copiado.'));
+  else prompt('Copia este enlace',url);
+};
+function inject(){
+  const panel=document.querySelector('#netModeOne .net-sim-panel');
+  if(!panel||document.getElementById('invAdaptive'))return false;
+  const style=document.createElement('style');
+  style.textContent='.inv-adaptive{margin:16px 0;padding:16px;border:1px solid #c8d9f5;border-radius:18px;background:linear-gradient(150deg,#f5f8ff,#fff)}'+
+  '.inv-ad-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.inv-ad-head small{color:#155eef;font-weight:850;letter-spacing:.08em;font-size:10px}.inv-ad-head h3{margin:3px 0;color:#10294e;font-size:20px}.inv-ad-head p{margin:0;color:#475467;font-size:12px}'+
+  '.inv-ad-badge{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:11px;background:linear-gradient(135deg,#155eef,#528bff);color:#fff;font-size:20px;font-weight:900}'+
+  '.inv-ad-intro{color:#344054;font-size:13px}.inv-ad-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.inv-ad-field{display:grid;gap:5px;font-size:12px;font-weight:700;color:#344054}'+
+  '.inv-ad-input{display:flex;align-items:center;gap:6px;border:1px solid #d0d9e8;border-radius:11px;background:#fff;padding:0 10px}.inv-ad-input input{width:100%;min-width:0;border:0;outline:0;padding:11px 0;font:inherit;color:#101828;background:transparent}.inv-ad-input em{font-style:normal;color:#667085;font-size:11px;white-space:nowrap}'+
+  '.inv-ad-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}.inv-ad-metrics>div{border:1px solid #dbe7ff;border-radius:12px;background:#fff;padding:10px}.inv-ad-metrics small{display:block;color:#667085;font-size:11px}.inv-ad-metrics b{color:#10294e;font-size:16px}'+
+  '.inv-ad-chart{border:1px solid #e4ecff;border-radius:12px;background:#fff;padding:8px}.inv-ad-note{color:#475467;font-size:12px;line-height:1.55}.inv-ad-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.inv-ad-actions button{min-height:44px;padding:10px 14px;border-radius:11px;border:1px solid #c8d9f5;background:#fff;color:#1849a9;font-weight:800;cursor:pointer}.inv-ad-actions .primary{background:#155eef;border-color:#155eef;color:#fff}'+
+  '.inv-ad-examples{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.inv-ad-examples button{border:1px solid #c8d9f5;background:#fff;color:#1849a9;border-radius:999px;padding:8px 12px;font-weight:750;cursor:pointer}'+
+  '@media(max-width:640px){.inv-ad-fields,.inv-ad-metrics{grid-template-columns:1fr}.inv-ad-actions button{flex:1 1 100%}}';
+  document.head.appendChild(style);
+  const examples=document.createElement('div');
+  examples.className='inv-ad-examples';
+  examples.innerHTML='<span style="align-self:center;color:#475467;font-size:12px;font-weight:750">Prueba:</span>'+
+   [['Fondos indexados','Un fondo'],['Viviendas','Una vivienda en alquiler'],['Plazas de garaje','Una plaza de garaje'],['Hostelería','Montar un bar']]
+   .map(([a,l])=>'<button type="button" data-ad-example="'+a+'">'+l+'</button>').join('');
+  const hero=document.querySelector('#sim .sim-hero');
+  if(hero)hero.insertAdjacentElement('afterend',examples);
+  examples.querySelectorAll('[data-ad-example]').forEach(b=>b.addEventListener('click',()=>{
+    if(typeof window.simulateInvestment==='function')window.simulateInvestment(b.dataset.adExample);
+    setTimeout(render,300);
+  }));
+  const box=document.createElement('section');
+  box.id='invAdaptive';box.className='inv-adaptive';box.setAttribute('aria-label','Simulador adaptativo por tipo de inversión');
+  const hint=document.getElementById('netAssetHint');
+  if(hint)hint.insertAdjacentElement('afterend',box);else panel.appendChild(box);
+  render();
+  // Restaurar simulación compartida (#/simulador?inv-sim=…)
+  const m=location.hash.match(/inv-sim=([^&]+)/);
+  if(m){try{window.invRestoreAdaptive(JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1]))))))}catch(e){}}
+  let lastAsset='';
+  setInterval(()=>{
+    const name=document.getElementById('netAsset')?.value||'';
+    if(name&&name!==lastAsset){lastAsset=name;render()}
+  },700);
+  return true;
+}
+window.InversoraAdaptive={modeFor,calculate,savingsTax,defaultsFor};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(inject,400));
+else setTimeout(inject,400);
 })();
