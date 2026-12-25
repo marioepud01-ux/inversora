@@ -11,6 +11,12 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const num=id=>engine.number($(id)?.value??'');
 function toast(message){const old=$('netSimToast');if(old)old.remove();const el=document.createElement('div');el.id='netSimToast';el.className='net-sim-toast';el.textContent=message;document.body.appendChild(el);setTimeout(()=>el.remove(),2600)}
 function assetList(){
+ const full=typeof investments!=='undefined'&&Array.isArray(investments)?investments:[];
+ if(full.length){
+  const seen=new Map();
+  full.forEach(a=>{const k=String(a.name||'').trim().toLocaleLowerCase('es');if(k&&!seen.has(k))seen.set(k,a)});
+  return [...seen.values()];
+ }
  if(typeof catalogTypeNames!=='undefined'&&Array.isArray(catalogTypeNames)&&catalogTypeNames.length){
   return catalogTypeNames.map(item=>{
    const generalDefault=(item.cat==='Inmobiliario'&&(item.sub==='Inmueble directo'||item.sub==='Terrenos'))||
@@ -136,7 +142,7 @@ function readInputs(asset,rateOverride){
  return {
   capital:num('netCapital'),monthly:num('netMonthly'),years:num('netYears'),
   rate:rateOverride??(asset?scenarioRate(asset):num('netManualRate')),
-  entryFee:0,entryFixed:$('netEntryCostEnabled').checked?num('netEntryFee'):0,annualFee:0,annualFixed:$('netAnnualCostEnabled').checked?num('netAnnualFee'):0,exitFee:0,exitFixed:$('netExitCostEnabled').checked?num('netExitFee'):0,
+  entryFee:0,entryFixed:$('netEntryCostEnabled').checked?num('netEntryFee'):0,annualFee:$('netAnnualCostEnabled').checked?assetDefaults(asset).annualFee:0,annualFixed:$('netAnnualCostEnabled').checked?num('netAnnualFee'):0,exitFee:0,exitFixed:$('netExitCostEnabled').checked?num('netExitFee'):0,
   incomeTaxEnabled:$('netIncomeTaxEnabled').checked,
   incomeTaxType:$('netTaxSubject').value==='company'?'is':'irpf',
   incomeTaxBase:$('netIncomeTaxBase').value,
@@ -346,14 +352,16 @@ function loadAssetDefaults(asset){
  $('netAnnualFee').value='0';
  $('netExitFee').value='0';
  ['netEntryCostEnabled','netAnnualCostEnabled','netExitCostEnabled'].forEach(id=>$(id).checked=false);
+ if(d.annualFee>0)$('netAnnualCostEnabled').checked=true;
  $('netManualRate').value=asset?scenarioRate(asset,'base').toFixed(2):'5';
  selectedScenario='base';
  document.querySelectorAll('[data-net-scenario]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.netScenario==='base')));
  $('netVacancyWrap').classList.toggle('net-sim-hidden',!isRentalAsset(asset));
  if(!isRentalAsset(asset))$('netVacancy').value='0';
- // Ningún impuesto se activa automáticamente: el usuario decide cuáles incluir.
+ // IRPF activado por defecto para no mostrar impuestos a 0 con ganancias;
+ // el usuario puede desactivarlo en «Ajustar supuestos > Impuestos».
  $('netTaxSubject').value='individual';
- $('netIncomeTaxEnabled').checked=false;
+ $('netIncomeTaxEnabled').checked=true;
  $('netIncomeTaxTitle').textContent=$('netTaxSubject').value==='company'?'Impuesto sobre Sociedades':'IRPF';
  $('netIncomeTaxBase').value=general?'general':(savings?'savings':'general');
  $('netIncomeTaxRate').value=$('netTaxSubject').value==='company'?'25':'';
@@ -375,7 +383,7 @@ function loadAssetDefaults(asset){
  $('netIncomeTaxHint').textContent=savings?'Se propone la escala del ahorro, calculada progresivamente sobre la ganancia positiva al final.':'La ficha apunta a rentas de base general o actividad. Introduce tu tipo marginal aproximado; no se presupone un porcentaje personal.';
  // La visibilidad del tipo se gestiona de forma centralizada en updateTaxControls().
  $('netIncomeTaxTitle').textContent=$('netTaxSubject').value==='company'?'Impuesto sobre Sociedades':'IRPF';
- $('netCostHint').textContent='Todos los costes empiezan desactivados y a cero. Marca cada concepto que quieras incluir y añade su importe real o estimado.';
+ $('netCostHint').textContent=d.annualFee>0?('Se ha activado el coste anual orientativo de la ficha ('+d.annualFee.toLocaleString('es-ES')+' %/año). Ajusta o desactiva cada concepto según tu caso.'):'La ficha no aporta un coste anual numérico: marca cada concepto que quieras incluir y añade su importe real o estimado.';
  $('netManualRateWrap').classList.remove('net-sim-hidden');
  updateCostControls();
  updateTaxFieldControls();
@@ -459,13 +467,13 @@ function runNetSimulation(){
  $('netContributed').textContent=euro(active.contributedNominal);
  $('netGain').textContent=euro(active.realGain);
  $('netAnnualized').textContent=active.realAnnualRate===null?'—':pct(active.realAnnualRate);
- const liq=asset&&Number.isFinite(Number(asset.liq))?'Nivel '+fmt(asset.liq)+'/10':'No especificada';
+ const liq=asset&&Number.isFinite(Number(asset.liq))?(Number(asset.liq)>=8?'Alta':Number(asset.liq)>=5?'Media':Number(asset.liq)>=3?'Limitada':'Baja')+' ('+fmt(asset.liq)+'/10)':'Según el producto concreto';
  $('netLiquidity').textContent=liq;
  buildWaterfall(active);graphSvg(results.prudente,selectedScenario==='custom'?active:results.base,results.optimista);
  $('netAssumptionLine').textContent='Rentabilidad: '+pct(active.assumptions.rate)+' · Inflación: '+pct(active.assumptions.inflation)+' · Costes: '+euro(active.costs.total)+' · Impuestos: '+euro(active.taxes)+' · Revisión fiscal: '+(fiscalConfig.lastReviewed||'no indicada')+'.';
  $('netUnknownCosts').classList.toggle('net-sim-hidden',!!assetDefaults(asset).known);
  const mgmt=asset&&asset.management!==undefined&&asset.management!==null&&asset.management!==''?Number(asset.management):NaN;
- $('netManagementHint').textContent=Number.isFinite(mgmt)?'Gestión orientativa de ficha: '+fmt(mgmt)+' h/mes.':'Horas de gestión no especificadas en la ficha.';
+ $('netManagementHint').textContent=typeof asset?.management==='string'&&/[a-záéíóú]/i.test(asset.management)?'Gestión orientativa de ficha: '+asset.management:Number.isFinite(mgmt)&&mgmt>0?'Gestión orientativa de ficha: unas '+fmt(mgmt)+' h/mes.':'Dedicación según el activo y cuánto delegues.';
  window.invSimulationState={
   assetName:asset?.name||'Rentabilidad manual',type:'net-real',
   capital:active.assumptions.capital,monthly:active.assumptions.monthly,
