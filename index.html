@@ -5,18 +5,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta name="google-site-verification" content="qdY0_OeBwpiS1LizoXTAFFUqv2qr2YkxKxW3_P0T0Vc">
-<title>Inversora | Inicio</title>
-<meta name="description" content="Inversora: glosario financiero con 192 términos, catálogo de 170 inversiones, comparador y simulador. Aprende sobre ETF, fondos, acciones, inmuebles y más.">
+<title>Inversora — Entiende tus inversiones: 170 activos, comparador y simulador</title>
+<meta name="description" content="Inversora, entiende tus inversiones: 170 tipos de inversión explicados en lenguaje claro —cómo generan dinero, costes e impuestos en España— con comparador, simulador adaptativo, glosario y comunidad.">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
 <link rel="canonical" href="https://inversora.onrender.com/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_ES">
 <meta property="og:site_name" content="Inversora">
-<meta property="og:title" content="Inversora | Aprende, compara e invierte">
+<meta property="og:title" content="Inversora — Entiende tus inversiones">
 <meta property="og:description" content="Descubre y compara alternativas de inversión, entiende cómo funcionan y analiza tus posibilidades con herramientas y simuladores financieros.">
 <meta property="og:url" content="https://inversora.onrender.com/">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Inversora | Aprende, compara e invierte">
+<meta property="og:image" content="https://inversora.onrender.com/og-inversora.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Inversora — Entiende tus inversiones">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Inversora — Entiende tus inversiones">
+<meta name="twitter:image" content="https://inversora.onrender.com/og-inversora.png">
 <meta name="twitter:description" content="Descubre y compara alternativas de inversión, entiende cómo funcionan y analiza tus posibilidades con herramientas y simuladores financieros.">
 <script type="application/ld+json">
 {
@@ -26,7 +31,11 @@
       "@type": "Organization",
       "@id": "https://inversora.onrender.com/#organization",
       "name": "Inversora",
-      "url": "https://inversora.onrender.com/"
+      "slogan": "Entiende tus inversiones",
+      "url": "https://inversora.onrender.com/",
+      "logo": "https://inversora.onrender.com/icon-512.svg",
+      "image": "https://inversora.onrender.com/og-inversora.png",
+      "founder": {"@type": "Person", "name": "Mario"}
     },
     {
       "@type": "WebSite",
@@ -1541,6 +1550,7 @@ td,th{border-color:#e7eef8!important}
 </style>
 </head>
 <body>
+<noscript><div style="max-width:880px;margin:auto;padding:24px;font-family:system-ui,sans-serif"><h1>Inversora — Entiende tus inversiones</h1><p>170 tipos de inversión explicados en lenguaje claro: cómo generan dinero, costes e impuestos en España.</p><p><a href="/activos/">Ver las 170 fichas de activos</a> · <a href="/categorias/mercados-financieros.html">Mercados financieros</a> · <a href="/categorias/inmobiliario.html">Inmobiliario</a> · <a href="/categorias/empresas-y-negocios.html">Empresas y negocios</a> · <a href="/categorias/alternativos.html">Alternativos</a></p></div></noscript>
 <div class="app">
 <header class="inv-header">
 <div class="header-brand-group">
@@ -1864,7 +1874,7 @@ td,th{border-color:#e7eef8!important}
       <button class="inv-footer-logo" type="button" onclick="showView('home')" aria-label="Volver al inicio de Inversora"><span class="inv-footer-mark">↗</span><span>Invers<span>ora</span></span></button>
       <p>Entiende tus inversiones. Compara alternativas y decide con más contexto.</p>
     </div>
-    <div class="inv-footer-column"><strong>Explora</strong><button type="button" onclick="showView('home')">Inicio</button><button type="button" onclick="showView('explore')">Explorar inversiones</button><button type="button" onclick="showView('tools')">Herramientas Inversora</button><button type="button" onclick="showView('community')">Comunidad</button><button type="button" onclick="showView('glossary')">Glosario financiero</button></div>
+    <div class="inv-footer-column"><strong>Explora</strong><button type="button" onclick="showView('home')">Inicio</button><button type="button" onclick="showView('explore')">Explorar inversiones</button><button type="button" onclick="showView('tools')">Herramientas Inversora</button><button type="button" onclick="showView('community')">Comunidad</button><button type="button" onclick="showView('glossary')">Glosario financiero</button><a href="/activos/">Fichas de los 170 activos</a></div>
     <div class="inv-footer-column"><strong>Información legal</strong><button type="button" onclick="showView('about')">Sobre Inversora</button><button type="button" onclick="showView('privacy')">Política de privacidad</button><button type="button" onclick="showView('terms')">Aviso legal y condiciones</button></div>
   </div>
   <div class="inv-footer-bottom"><span>© 2026 Inversora. Todos los derechos reservados.</span><small>Contenido educativo. No constituye asesoramiento financiero, fiscal ni legal. Las inversiones conllevan riesgos.</small></div>
@@ -2382,7 +2392,7 @@ function printAssetSheet(){
 }
 const invPageTitles={home:'Inicio',explore:'Explorar',detail:'Inversión',favorites:'Favoritos',tools:'Herramientas',community:'Comunidad',account:'Mi cuenta',compare:'Comparador',sim:'Simulador',glossary:'Glosario financiero',about:'Sobre Inversora',privacy:'Política de privacidad',terms:'Aviso legal y condiciones'};
 let invActiveDetailTitle='Inversión';
-function invSetPageTitle(label){document.title='Inversora | '+(label||'Inicio')}
+function invSetPageTitle(label){document.title=(!label||label==='Inicio')?'Inversora — Entiende tus inversiones: 170 activos, comparador y simulador':(label+' | Inversora')}
 function showView(id){const target=document.getElementById(id);if(!target)return;invSetPageTitle(id==='detail'?invActiveDetailTitle:(invPageTitles[id]||'Inicio'));document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden'));target.classList.remove('hidden');document.querySelectorAll('.inv-sidebar-link').forEach(b=>b.classList.toggle('active',b.dataset.view===id));document.querySelectorAll('.desktop-nav-link').forEach(b=>b.classList.toggle('active',b.dataset.view===id));if(id==='explore')renderExplore();if(id==='tools'){}if(id==='compare')renderCompare();if(id==='glossary')renderGlossary();if(id==='favorites')renderFavorites();if(id==='community')renderCommunity();if(id==='account')renderAccount();try{window.scrollTo({top:0,behavior:'smooth'})}catch(err){window.scrollTo(0,0)}}
 // Navegación por botones: usar el evento click nativo, que los navegadores
 // móviles convierten correctamente desde el toque. No cancelar touchend,
@@ -2788,7 +2798,7 @@ function openRemuneratedAccountDetail(i){
  section('ra-fit','04','¿Es para ti?','Sin venderte nada: encaja con unos perfiles y choca con otros.','◎','<div class="ra-pros-cons"><article class="ra-pros"><div><span>✓</span><h3>Te puede encajar si…</h3></div><p class="ra-story-text">'+esc(story?story.encaja:guide.fit)+'</p></article><article class="ra-cons"><div><span>!</span><h3>Mejor míralo de lejos si…</h3></div><p class="ra-story-text">'+esc(story?story.no:'Necesitas el dinero a corto plazo o no entiendes cómo se gana y se pierde con este activo.')+'</p></article></div>')+
  section('ra-errors','05','Errores que salen caros','Los tropiezos más típicos con '+esc(i.name)+', para no pagarlos tú.','⚠','<div class="ra-check-grid">'+(story?story.errores:guide.risks).map((x,j)=>'<article><span>'+String(j+1).padStart(2,'0')+'</span><p>'+esc(x)+'</p></article>').join('')+'</div><details class="ra-checks-details"><summary>Antes de poner un euro: lista de comprobación</summary><ul>'+guide.checks.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>')+
  '<section class="ra-remember"><span>LA FRASE QUE DEBES RECORDAR</span><p>«'+esc(story?story.recuerda:'Entiende de dónde sale el dinero antes de poner el tuyo.')+'»</p><div class="ra-cta-row"><button type="button" class="ra-primary-action" onclick="simulateInvestment('+safeName+')">↗ Simular esta inversión</button><button type="button" class="asset-print-btn" onclick="invShareAsset()">↗ Compartir esta ficha</button><button type="button" class="asset-print-btn" onclick="invPrintAssetA4()">⎙ Imprimir / PDF A4</button></div></section>'+
- '<nav class="ra-actions" aria-label="Acciones de la ficha"><button type="button" class="ra-primary-action" onclick="simulateInvestment('+safeName+')">↗ Simular esta inversión</button><button type="button" class="detail-favorite '+(fav?'is-favorite':'')+'" onclick="toggleFavorite('+safeName+',true)">'+(fav?'♥ Guardada en favoritos':'♡ Añadir a favoritos')+'</button><button type="button" class="asset-rate-btn" data-open-community-review data-review-asset="'+esc(i.name)+'">★ Valorar esta inversión</button><button type="button" class="asset-print-btn" onclick="invPrintAssetA4()">⎙ Imprimir / PDF A4</button><button type="button" class="asset-print-btn" onclick="invShareAsset()">↗ Compartir ficha</button><button type="button" class="asset-print-btn" onclick="showView(\'compare\')">⇄ Comparar</button></nav>'+
+ '<nav class="ra-actions" aria-label="Acciones de la ficha"><button type="button" class="ra-primary-action" onclick="simulateInvestment('+safeName+')">↗ Simular esta inversión</button><button type="button" class="detail-favorite '+(fav?'is-favorite':'')+'" onclick="toggleFavorite('+safeName+',true)">'+(fav?'♥ Guardada en favoritos':'♡ Añadir a favoritos')+'</button><button type="button" class="asset-rate-btn" data-open-community-review data-review-asset="'+esc(i.name)+'">★ Valorar esta inversión</button><button type="button" class="asset-print-btn" onclick="invPrintAssetA4()">⎙ Imprimir / PDF A4</button><button type="button" class="asset-print-btn" onclick="invShareAsset()">↗ Compartir ficha</button><button type="button" class="asset-print-btn" onclick="showView(\'compare\')">⇄ Comparar</button>'+(typeof window!=='undefined'&&window.invSlug?'<a class="asset-print-btn" style="display:inline-flex;align-items:center;text-decoration:none" href="/activos/'+window.invSlug(i.name)+'.html">↗ Ficha para compartir</a>':'')+'</nav>'+
  relatedHtml+
  '<footer class="ra-disclaimer"><span>ⓘ</span><p>Contenido educativo y orientativo. Las rentabilidades, puntuaciones y estimaciones del catálogo no son garantías ni ofertas vigentes. Comprueba las condiciones, fuentes y normativa aplicables al producto concreto. Esta ficha no constituye asesoramiento financiero ni fiscal personalizado.</p></footer>'+
  '<nav class="ra-next-nav" aria-label="Navegar entre activos"><button type="button" class="ra-prev-asset" onclick="openDetail('+JSON.stringify(previous.name).replace(/"/g,'&quot;')+')"><span>← Activo anterior</span><b>'+esc(previous.name)+'</b></button><button type="button" class="ra-next-asset" onclick="openDetail('+JSON.stringify(next.name).replace(/"/g,'&quot;')+')"><span>Siguiente activo →</span><b>'+esc(next.name)+'</b></button></nav>'+
@@ -2813,7 +2823,7 @@ function printRemuneratedAccountSheet(){
 
 function openDetail(name){
  const i=investments.find(x=>x.name===name);if(!i)return;
- invActiveDetailTitle=i.name;invSetPageTitle(i.name);
+ invActiveDetailTitle=i.name+': cómo funciona, costes e impuestos';invSetPageTitle(invActiveDetailTitle);
  openRemuneratedAccountDetail(i);
 }
 
