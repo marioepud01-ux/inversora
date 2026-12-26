@@ -39,7 +39,7 @@
 .net-sim-stat{border:1px solid #e2e8f0;border-radius:14px;padding:13px;background:#fff;min-width:0}
 .net-sim-stat span{display:block;font-size:11px;color:#667085;line-height:1.35}
 .net-sim-stat b{display:block;font-size:16px;letter-spacing:-.3px;margin-top:7px;color:#0f172a;overflow-wrap:anywhere}
-.net-sim-chart{width:100%;height:auto;display:block;overflow:visible}
+.net-sim-chart{width:100%;height:auto;display:block;overflow:hidden}
 .net-sim-chart-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:#667085;margin-bottom:8px}
 .net-sim-legend-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:#155eef}
 .net-sim-legend-dot.gray{background:#98a2b3}
@@ -303,7 +303,7 @@ body.net-asset-advice-open{overflow:hidden}
 
 
 /* Ajustes de interacción del gráfico del simulador */
-#netInteractiveChart{display:block;width:100%;height:auto;overflow:visible;cursor:crosshair;touch-action:pan-y}#netChartTooltip{font-variant-numeric:tabular-nums}.net-sim-chart-table th,.net-sim-chart-table td{white-space:nowrap}
+#netInteractiveChart{display:block;width:100%;height:auto;overflow:hidden;cursor:crosshair;touch-action:pan-y}#netChartTooltip{font-variant-numeric:tabular-nums}.net-sim-chart-table th,.net-sim-chart-table td{white-space:nowrap}
 
 
 /* Simulaciones guardadas en la cuenta */

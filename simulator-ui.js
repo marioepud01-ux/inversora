@@ -364,7 +364,8 @@ function loadAssetDefaults(asset){
  $('netIncomeTaxEnabled').checked=true;
  $('netIncomeTaxTitle').textContent=$('netTaxSubject').value==='company'?'Impuesto sobre Sociedades':'IRPF';
  $('netIncomeTaxBase').value=general?'general':(savings?'savings':'general');
- $('netIncomeTaxRate').value=$('netTaxSubject').value==='company'?'25':'';
+ // Base general: marginal orientativo editable (30 %, igual que el adaptativo); sin él salían impuestos a 0.
+ $('netIncomeTaxRate').value=$('netTaxSubject').value==='company'?'25':(general||!savings?'30':'');
  $('netIbiEnabled').checked=false;$('netIbiAnnual').value='0';
  $('netAcquisitionTaxEnabled').checked=false;
  $('netAcquisitionTaxType').value='none';
@@ -380,7 +381,7 @@ function loadAssetDefaults(asset){
  $('netOtherTaxEnabled').checked=false;$('netOtherTaxName').value='';$('netOtherEntryTax').value='0';$('netOtherAnnualTax').value='0';
  // El aviso contextual se muestra como ventana emergente al elegir un activo, fuera de los desplegables fiscales.
  $('netTaxProfileHint')?.remove();$('netAssetTaxAdvice')?.remove();
- $('netIncomeTaxHint').textContent=savings?'Se propone la escala del ahorro, calculada progresivamente sobre la ganancia positiva al final.':'La ficha apunta a rentas de base general o actividad. Introduce tu tipo marginal aproximado; no se presupone un porcentaje personal.';
+ $('netIncomeTaxHint').textContent=savings?'Se propone la escala del ahorro, calculada progresivamente sobre la ganancia positiva al final.':'La ficha apunta a rentas de base general o actividad. Se propone un tipo marginal orientativo del 30 %, igual que en el simulador adaptativo; cámbialo por el tuyo.';
  // La visibilidad del tipo se gestiona de forma centralizada en updateTaxControls().
  $('netIncomeTaxTitle').textContent=$('netTaxSubject').value==='company'?'Impuesto sobre Sociedades':'IRPF';
  $('netCostHint').textContent=d.annualFee>0?('Se ha activado el coste anual orientativo de la ficha ('+d.annualFee.toLocaleString('es-ES')+' %/año). Ajusta o desactiva cada concepto según tu caso.'):'La ficha no aporta un coste anual numérico: marca cada concepto que quieras incluir y añade su importe real o estimado.';
@@ -401,7 +402,7 @@ function updateTaxControls(){
  $('netIncomeTaxRateLabel').textContent=company?'Tipo del Impuesto sobre Sociedades':'Tipo de IRPF personalizado';
  if(company)$('netIncomeTaxHint').textContent='Se aplica el porcentaje introducido sobre la ganancia imponible estimada. Se propone el 25 % como tipo general, pero puedes cambiarlo (por ejemplo, al 15 % si cumples los requisitos u otro tipo aplicable).';
  else if(!enabled)$('netIncomeTaxHint').textContent='Activa la casilla IRPF para incluir este impuesto en el cálculo.';
- else $('netIncomeTaxHint').textContent=savings?'Puedes dejar el campo vacío para aplicar la escala progresiva de la base del ahorro, o introducir un porcentaje para sustituirla por tu tipo personalizado.':'Introduce tu tipo marginal estimado. El porcentaje se aplica a la ganancia imponible; es una aproximación y no una liquidación completa del IRPF.';
+ else $('netIncomeTaxHint').textContent=savings?'Puedes dejar el campo vacío para aplicar la escala progresiva de la base del ahorro, o introducir un porcentaje para sustituirla por tu tipo personalizado.':'Tipo marginal orientativo del 30 % ya propuesto, igual que en el simulador adaptativo; cámbialo por el tuyo. Se aplica a la ganancia imponible; es una aproximación y no una liquidación completa del IRPF.';
 }
 function buildWaterfall(result){
  const rows=[
@@ -857,7 +858,7 @@ function init(){
  ['netTaxSubject','netIncomeTaxEnabled','netIncomeTaxBase','netIncomeTaxRate','netIbiEnabled','netIbiAnnual','netAcquisitionTaxEnabled','netAcquisitionTaxType','netAcquisitionTaxRate','netAjdEnabled','netAjdRate','netMunicipalEnabled','netMunicipalExitTax','netOtherTaxEnabled','netOtherEntryTax','netOtherAnnualTax'].forEach(id=>$(id).addEventListener('input',()=>{updateTaxFieldControls();updateTaxControls();runNetSimulation();}));
  $('netIncomeTaxRate').addEventListener('change',()=>{updateTaxControls();runNetSimulation();});
  $('netIncomeTaxRate').addEventListener('blur',()=>{updateTaxControls();runNetSimulation();});
- $('netTaxSubject').addEventListener('change',()=>{if($('netTaxSubject').value==='company')$('netIncomeTaxRate').value='25';else $('netIncomeTaxRate').value='';$('netIncomeTaxTitle').textContent=$('netTaxSubject').value==='company'?'Impuesto sobre Sociedades':'IRPF';updateTaxControls();runNetSimulation();});
+ $('netTaxSubject').addEventListener('change',()=>{if($('netTaxSubject').value==='company')$('netIncomeTaxRate').value='25';else $('netIncomeTaxRate').value=$('netIncomeTaxBase').value==='general'?'30':'';$('netIncomeTaxTitle').textContent=$('netTaxSubject').value==='company'?'Impuesto sobre Sociedades':'IRPF';updateTaxControls();runNetSimulation();});
  $('netAcquisitionTaxType').addEventListener('change',()=>{const el=$('netAcquisitionTaxType');if(el.value==='iva'&&el.dataset.ivaRate)$('netAcquisitionTaxRate').value=el.dataset.ivaRate;else if(el.value==='itp'&&el.dataset.itpRate)$('netAcquisitionTaxRate').value=el.dataset.itpRate;else $('netAcquisitionTaxRate').value='';updateTaxControls();runNetSimulation();});
  $('netIncomeTaxBase').addEventListener('change',()=>{updateTaxControls();runNetSimulation();});
  ['netWhatInflation','netWhatRate','netWhatMonthly'].forEach(id=>$(id).addEventListener('input',()=>runWhatIf(currentResult)));
@@ -1185,7 +1186,7 @@ function inject(){
   '.inv-ad-intro{color:#344054;font-size:13px}.inv-ad-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.inv-ad-field{display:grid;gap:5px;font-size:12px;font-weight:700;color:#344054}'+
   '.inv-ad-input{display:flex;align-items:center;gap:6px;border:1px solid #d0d9e8;border-radius:11px;background:#fff;padding:0 10px}.inv-ad-input input{width:100%;min-width:0;border:0;outline:0;padding:11px 0;font:inherit;color:#101828;background:transparent}.inv-ad-input em{font-style:normal;color:#667085;font-size:11px;white-space:nowrap}'+
   '.inv-ad-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}.inv-ad-metrics>div{border:1px solid #dbe7ff;border-radius:12px;background:#fff;padding:10px}.inv-ad-metrics small{display:block;color:#667085;font-size:11px}.inv-ad-metrics b{color:#10294e;font-size:16px}'+
-  '.inv-ad-chart{border:1px solid #e4ecff;border-radius:12px;background:#fff;padding:8px}.inv-ad-note{color:#475467;font-size:12px;line-height:1.55}.inv-ad-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.inv-ad-actions button{min-height:44px;padding:10px 14px;border-radius:11px;border:1px solid #c8d9f5;background:#fff;color:#1849a9;font-weight:800;cursor:pointer}.inv-ad-actions .primary{background:#155eef;border-color:#155eef;color:#fff}'+
+  '.inv-ad-chart{border:1px solid #e4ecff;border-radius:12px;background:#fff;padding:8px;overflow:hidden}.inv-ad-note{color:#475467;font-size:12px;line-height:1.55}.inv-ad-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.inv-ad-actions button{min-height:44px;padding:10px 14px;border-radius:11px;border:1px solid #c8d9f5;background:#fff;color:#1849a9;font-weight:800;cursor:pointer}.inv-ad-actions .primary{background:#155eef;border-color:#155eef;color:#fff}'+
   '.inv-ad-examples{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.inv-ad-examples button{border:1px solid #c8d9f5;background:#fff;color:#1849a9;border-radius:999px;padding:8px 12px;font-weight:750;cursor:pointer}'+
   '@media(max-width:640px){.inv-ad-fields,.inv-ad-metrics{grid-template-columns:1fr}.inv-ad-actions button{flex:1 1 100%}}';
   document.head.appendChild(style);
