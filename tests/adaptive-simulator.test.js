@@ -58,5 +58,5 @@ test('revisión 2026-12-26: base general no muestra impuestos a 0 y gráficos/ta
  assert.match(ui,/\.inv-ad-chart\{[^}]*overflow:hidden/);
  assert.doesNotMatch(css,/\.net-sim-chart\{[^}]*overflow:visible/);
  assert.doesNotMatch(css,/#netInteractiveChart\{[^}]*overflow:visible/);
- assert.match(html,/\.inv-card-path\{margin:0 54px 9px 0!important;/,'la categoría deja sitio al corazón');
+ assert.match(html,/\.investment-card \.inv-card-path\{display:block!important;margin:0 54px 9px 0!important;/,'la categoría deja sitio al corazón y envuelve sin pasar bajo él');
 });
