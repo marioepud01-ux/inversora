@@ -49,3 +49,13 @@ test('ficha visual: categoría, medidores con barra, ejemplo con mini-barras y r
   assert.ok(html.includes('prefers-reduced-motion:reduce'), 'reduced-motion');
   assert.ok(html.includes(':focus-visible'), 'foco accesible');
 });
+
+test('menú de perfil sin «Cerrar sesión» cuando no hay sesión e iconos que renderizan', () => {
+  // .profile-dropdown button{display:flex} anulaba el [hidden] del botón de
+  // cerrar sesión y se veía sin sesión iniciada (revisión 28-12-2026).
+  assert.ok(html.includes('.profile-dropdown button[hidden]{display:none!important}'));
+  assert.ok(html.includes('id="invProfileLogout"'), 'el botón sigue existiendo para cuando hay sesión');
+  // ⌕ y ⎙ salían como caja vacía □ en navegadores sin ese glifo.
+  assert.ok(!html.includes('⌕'), 'sin glifo de lupa que no renderiza');
+  assert.ok(!html.includes('⎙'), 'sin glifo de impresora que no renderiza');
+});
