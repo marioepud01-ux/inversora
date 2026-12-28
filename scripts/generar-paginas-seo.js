@@ -9,7 +9,9 @@
  *   activos/<slug>.html        170 fichas con contenido visible sin JS
  *   activos/index.html         índice de las 170 fichas por categoría
  *   categorias/<slug>.html     4 páginas de categoría
- *   sitemap.xml                portada + índice + categorías + 170 fichas
+ *   glosario/<slug>.html       192 conceptos del glosario financiero
+ *   glosario/index.html        índice de los 192 conceptos
+ *   sitemap.xml                portada + índices + categorías + fichas + glosario
  *   robots.txt                 permite todo salvo /admin/ y enlaza el sitemap
  *
  * Regenerar tras cambiar el contenido de las fichas (fichas-contenido/*.json
@@ -35,6 +37,7 @@ function extractJson(start, end) {
 const invFicha = extractJson('const invFicha=', ';\nwindow.invFicha');
 const investments = extractJson('const investments=', ';\n');
 const taxonomy = extractJson('const investmentTaxonomy=', ';\n');
+const terms = extractJson('const terms=', '\n\nfunction scoreColor');
 
 // Mismo slug que la SPA (window.invSlug) para que #/ficha/<slug> coincida.
 const slug = name => String(name || '').toLocaleLowerCase('es').normalize('NFD')
@@ -147,7 +150,7 @@ function chrome(body) {
 <a href="/activos/">Activos</a>
 <a href="/#/simulador">Simulador</a>
 <a href="/#/comparador">Comparador</a>
-<a href="/#/glosario">Glosario</a>
+<a href="/glosario/">Glosario</a>
 <a href="/#/comunidad">Comunidad</a>
 </nav>
 </header>
@@ -155,7 +158,7 @@ ${body}
 <footer>
 <p><strong>Inversora — Entiende tus inversiones.</strong> Plataforma española de educación financiera creada por Mario: 170 tipos de inversión explicados en lenguaje claro, con comparador, simulador adaptativo y comunidad.</p>
 <p>Contenido educativo y orientativo. No constituye asesoramiento financiero, fiscal ni legal personalizado. Las inversiones conllevan riesgos, incluida la posible pérdida del capital. Contrasta costes e impuestos con la documentación oficial y tu situación personal.</p>
-<p><a href="/">Inicio</a> · <a href="/activos/">Todas las fichas</a> · <a href="/#/simulador">Simulador</a> · <a href="/#/comparador">Comparador</a> · <a href="/#/glosario">Glosario financiero</a> · <a href="/#/sobre-inversora">Sobre Inversora</a></p>
+<p><a href="/">Inicio</a> · <a href="/activos/">Todas las fichas</a> · <a href="/#/simulador">Simulador</a> · <a href="/#/comparador">Comparador</a> · <a href="/glosario/">Glosario financiero</a> · <a href="/#/sobre-inversora">Sobre Inversora</a></p>
 </footer>
 </div>
 </body>
@@ -350,9 +353,172 @@ ${assets.filter(a => a.cat === cat).map(a => `<li><a href="/activos/${a.slug}.ht
     chrome(body);
 }
 
+// --- Glosario financiero indexable (192 conceptos) ---
+// Hasta ahora el glosario solo vivía tras la ruta #/glosario de la SPA, que
+// los buscadores no indexan como páginas. Cada concepto pasa a tener su URL
+// /glosario/<slug>.html para búsquedas tipo «qué es el cash flow» o
+// «qué significa TER», enlazada con conceptos y fichas relacionadas.
+if (terms.length !== 192) throw new Error('glosario esperado 192, hay ' + terms.length);
+const glossary = terms.map(([name, def]) => ({
+  name, def, slug: slug(name), url: `${SITE}/glosario/${slug(name)}.html`,
+}));
+if (new Set(glossary.map(t => t.slug)).size !== glossary.length)
+  throw new Error('slugs de glosario duplicados');
+
+const STOP = new Set(('de la el los las un una unos unas y o en a con sin por para del al es se su sus que como mas más ' +
+  'cuando donde este esta esto entre sobre desde hasta también muy ya no si lo le les te tu tus mi mis ' +
+  'inversión inversiones invertir dinero activo activos ejemplo').split(' '));
+const words = s => new Set(String(s).toLocaleLowerCase('es').normalize('NFD')
+  .replace(/[̀-ͯ]/g, '').split(/[^a-z0-9%]+/)
+  .filter(w => w.length > 2 && !STOP.has(w)));
+for (const t of glossary) { t.w = words(t.name + ' ' + t.def); t.nw = words(t.name); }
+for (const a of assets) { a.w = words(a.name + ' ' + a.c.frase); a.nw = words(a.name); }
+const overlap = (x, y) => { let n = 0; for (const w of x) if (y.has(w)) n++; return n; };
+
+function relatedTerms(t, n = 6) {
+  return glossary.filter(x => x !== t)
+    .map(x => ({ x, s: overlap(t.w, x.w) + (x.name.split(' ')[0] === t.name.split(' ')[0] ? 2 : 0) }))
+    .sort((p, q) => q.s - p.s || p.x.name.localeCompare(q.x.name, 'es'))
+    .slice(0, n).map(r => r.x);
+}
+function relatedAssetsForTerm(t, n = 4) {
+  return assets.map(a => ({ a, s: overlap(t.w, a.w) + 3 * overlap(t.nw, a.nw) + 2 * overlap(t.nw, a.w) }))
+    .sort((p, q) => q.s - p.s || p.a.name.localeCompare(q.a.name, 'es'))
+    .slice(0, n).map(r => r.a);
+}
+
+// Siglas (TER, ROI, ETF…) conservan mayúsculas; el resto va en minúscula.
+const termDisplay = t => /^[A-ZÁÉÍÓÚÑ0-9 /()-]+$/.test(t.name) ? t.name : t.name.toLocaleLowerCase('es');
+function termTitle(t) {
+  const full = `¿Qué es ${termDisplay(t)}? Definición clara | Inversora`;
+  return full.length <= 78 ? full : trunc(`¿Qué es ${t.name}? | Inversora`, 78);
+}
+
+function termPage(t) {
+  const title = termTitle(t);
+  const description = trunc(t.def, 158);
+  const relT = relatedTerms(t);
+  const relA = relatedAssetsForTerm(t);
+  const [defMain, defExample] = t.def.split(/\s*Ejemplo:\s*/);
+  const faq = [
+    [`¿Qué es ${termDisplay(t)}?`, t.def],
+    [`¿Dónde se usa el concepto de ${termDisplay(t)} al invertir?`,
+     `En Inversora lo verás aplicado en fichas como ${relA.map(a => a.name.toLocaleLowerCase('es')).join(', ')}, donde cada activo explica cómo genera dinero, sus costes y sus impuestos en España con números.`],
+  ];
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'DefinedTerm',
+        name: t.name,
+        description: t.def,
+        inLanguage: 'es-ES',
+        url: t.url,
+        inDefinedTermSet: {
+          '@type': 'DefinedTermSet',
+          name: 'Glosario financiero de Inversora',
+          url: SITE + '/glosario/',
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Inversora', item: SITE + '/' },
+          { '@type': 'ListItem', position: 2, name: 'Glosario financiero', item: SITE + '/glosario/' },
+          { '@type': 'ListItem', position: 3, name: t.name, item: t.url },
+        ],
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: faq.map(([q, ans]) => ({
+          '@type': 'Question', name: q,
+          acceptedAnswer: { '@type': 'Answer', text: ans },
+        })),
+      },
+    ],
+  };
+  const body = `
+<p class="crumbs"><a href="/">Inversora</a> › <a href="/glosario/">Glosario financiero</a> › <strong>${esc(t.name)}</strong></p>
+<main>
+<div class="hero">
+<div class="eyebrow">Glosario financiero · Entiende tus inversiones</div>
+<h1>¿Qué es ${esc(termDisplay(t))}?</h1>
+<p class="frase">${esc(defMain.trim())}</p>
+<div class="ctas">
+<a class="btn primary" href="/activos/">Ver las 170 fichas de activos</a>
+<a class="btn ghost" href="/#/simulador">Abrir el simulador</a>
+<a class="btn ghost" href="/glosario/">Todo el glosario</a>
+</div>
+</div>
+
+<section class="card">
+<h2>${esc(t.name)}, en lenguaje claro</h2>
+<p>${esc(defMain.trim())}</p>
+${defExample ? `<div class="ejemplo"><h3>Con un ejemplo</h3><p>${esc(defExample.trim())}</p></div>` : ''}
+<p>Este concepto forma parte del glosario financiero de Inversora, con 192 términos explicados sin jerga para entender cómo genera dinero cada inversión, lo que cuesta de verdad y qué impuestos pagas en España.</p>
+</section>
+
+<section class="card">
+<h2>Conceptos relacionados</h2>
+<ul>
+${relT.map(r => `<li><a href="/glosario/${r.slug}.html"><strong>${esc(r.name)}</strong></a>: ${esc(trunc(r.def, 130))}</li>`).join('\n')}
+</ul>
+</section>
+
+<h2 style="margin:26px 2px 12px">Fichas donde se aplica</h2>
+<div class="rel">
+${relA.map(r => `<a href="/activos/${r.slug}.html"><b>${esc(r.name)}</b><span>${esc(trunc(r.c.frase, 110))}</span></a>`).join('\n')}
+</div>
+
+<section class="card" style="margin-top:16px">
+<h2>Preguntas frecuentes</h2>
+${faq.map(([q, ans]) => `<h3>${esc(q)}</h3><p>${esc(ans)}</p>`).join('\n')}
+</section>
+</main>`;
+  return head({ title, description, canonical: t.url }) +
+    `\n<script type="application/ld+json">\n${JSON.stringify(jsonLd, null, 1)}\n</script>\n</head>\n` +
+    chrome(body);
+}
+
+function glossaryIndexPage() {
+  const title = 'Glosario financiero: 192 conceptos de inversión explicados | Inversora';
+  const description = 'Diccionario financiero en lenguaje claro: rentabilidad, cash flow, TER, diversificación y 188 conceptos más, con ejemplos y enlaces a las fichas de cada activo.';
+  const letters = [...new Set(glossary.map(t =>
+    t.name.normalize('NFD').replace(/[̀-ͯ]/g, '')[0].toUpperCase()))].sort();
+  const body = `
+<p class="crumbs"><a href="/">Inversora</a> › <strong>Glosario financiero</strong></p>
+<main>
+<div class="hero">
+<div class="eyebrow">Diccionario de inversión</div>
+<h1>Glosario financiero: 192 conceptos sin jerga</h1>
+<p class="frase">Qué significa cada término que te encuentras al invertir, explicado en lenguaje claro y con ejemplos en euros.</p>
+<div class="ctas"><a class="btn primary" href="/activos/">Ver las 170 fichas de activos</a><a class="btn ghost" href="/#/simulador">Abrir el simulador</a><a class="btn ghost" href="/#/comparador">Comparar activos</a></div>
+</div>
+${letters.map(letter => `
+<section class="card">
+<h2>${esc(letter)}</h2>
+<ul class="list">
+${glossary.filter(t => t.name.normalize('NFD').replace(/[̀-ͯ]/g, '')[0].toUpperCase() === letter)
+  .sort((a, b) => a.name.localeCompare(b.name, 'es'))
+  .map(t => `<li><a href="/glosario/${t.slug}.html">${esc(t.name)}</a></li>`).join('\n')}
+</ul>
+</section>`).join('\n')}
+</main>`;
+  const jsonLd = {
+    '@context': 'https://schema.org', '@type': 'DefinedTermSet',
+    name: 'Glosario financiero de Inversora', description, inLanguage: 'es-ES',
+    url: SITE + '/glosario/',
+    hasDefinedTerm: glossary.map(t => ({ '@type': 'DefinedTerm', name: t.name, url: t.url })),
+  };
+  return head({ title, description, canonical: SITE + '/glosario/', type: 'website' }) +
+    `\n<script type="application/ld+json">\n${JSON.stringify(jsonLd, null, 1)}\n</script>\n</head>\n` +
+    chrome(body);
+}
+
 // --- Escribir salida ---
 fs.mkdirSync(path.join(ROOT, 'activos'), { recursive: true });
 fs.mkdirSync(path.join(ROOT, 'categorias'), { recursive: true });
+fs.mkdirSync(path.join(ROOT, 'glosario'), { recursive: true });
 
 const titles = new Set(), descriptions = new Set();
 for (const a of assets) {
@@ -367,11 +533,23 @@ const cats = Object.keys(taxonomy);
 for (const cat of cats)
   fs.writeFileSync(path.join(ROOT, 'categorias', slug(cat) + '.html'), categoryPage(cat));
 
+const termTitles = new Set(), termDescs = new Set();
+for (const t of glossary) {
+  const tt = termTitle(t), td = trunc(t.def, 158);
+  if (termTitles.has(tt)) throw new Error('title de glosario duplicado: ' + tt);
+  if (termDescs.has(td)) throw new Error('description de glosario duplicada: ' + t.name);
+  termTitles.add(tt); termDescs.add(td);
+  fs.writeFileSync(path.join(ROOT, 'glosario', t.slug + '.html'), termPage(t));
+}
+fs.writeFileSync(path.join(ROOT, 'glosario', 'index.html'), glossaryIndexPage());
+
 const urls = [
   { loc: SITE + '/', priority: '1.0' },
   { loc: SITE + '/activos/', priority: '0.9' },
+  { loc: SITE + '/glosario/', priority: '0.9' },
   ...cats.map(c => ({ loc: `${SITE}/categorias/${slug(c)}.html`, priority: '0.8' })),
   ...assets.map(a => ({ loc: a.url, priority: '0.7' })),
+  ...glossary.map(t => ({ loc: t.url, priority: '0.6' })),
 ];
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -382,4 +560,4 @@ fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sitemap);
 fs.writeFileSync(path.join(ROOT, 'robots.txt'),
   `User-agent: *\nAllow: /\nDisallow: /admin/\n\nSitemap: ${SITE}/sitemap.xml\n`);
 
-console.log(`OK: ${assets.length} fichas en activos/, índice, ${cats.length} categorías, sitemap con ${urls.length} URLs, robots.txt.`);
+console.log(`OK: ${assets.length} fichas en activos/, ${glossary.length} conceptos en glosario/, índices, ${cats.length} categorías, sitemap con ${urls.length} URLs, robots.txt.`);
