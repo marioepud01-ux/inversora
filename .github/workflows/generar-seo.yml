@@ -1,4 +1,4 @@
-# Regenera las páginas estáticas SEO de Inversora (activos/, categorias/,
+# Regenera las páginas estáticas SEO de Inversora (activos/, categorias/, glosario/,
 # sitemap.xml, robots.txt) cada vez que cambia el contenido del que salen.
 # El commit del bot solo toca archivos generados, que no están en los paths
 # que disparan el workflow, así que no hay bucle.
@@ -42,7 +42,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add activos/ categorias/ sitemap.xml robots.txt
+          git add activos/ categorias/ glosario/ sitemap.xml robots.txt
           if git diff --cached --quiet; then
             echo "Sin cambios en las páginas generadas; nada que commitear."
             exit 0
